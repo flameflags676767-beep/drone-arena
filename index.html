@@ -483,7 +483,7 @@ const H3=(a,b)=>{const v=Math.sin(a*12.9898+b*78.233)*43758.5453;return v-Math.f
 function trees(){}
 function init3(){if(!window.THREE||R3)return;try{const T=THREE;
  R3=new T.WebGLRenderer({canvas:G3,alpha:true,antialias:true});R3.setPixelRatio(Math.min(2,devicePixelRatio||1));R3.setSize(innerWidth,innerHeight,false);
- sc3=new T.Scene;sc3.fog=new T.FogExp2(0x1a1038,.0012);cam3=new T.PerspectiveCamera(36.87,innerWidth/innerHeight,1,6000);
+ sc3=new T.Scene;sc3.fog=new T.FogExp2(0x1a1038,.0018);cam3=new T.PerspectiveCamera(36.87,innerWidth/innerHeight,1,6000);
  sc3.add(new T.HemisphereLight(0x7f90d0,0x20202c,1.15));const md=new T.DirectionalLight(0xaec4ff,.9);md.position.set(-300,500,200);sc3.add(md);
  addEventListener('resize',()=>{R3.setSize(innerWidth,innerHeight,false);cam3.aspect=innerWidth/innerHeight;cam3.updateProjectionMatrix()});
  const mkTex=kind=>{const N=8,S=32,c=document.createElement('canvas'),e=document.createElement('canvas');c.width=c.height=e.width=e.height=N*S;const a=c.getContext('2d'),b=e.getContext('2d');
@@ -512,13 +512,13 @@ function mkB(f){const T=THREE,g=f.geometry,ps=g.type==='Polygon'?[g.coordinates]
   if(h>100){const an=new T.Mesh(G.AN,roofM);an.position.set(sx,gy+h+7,-sy);grp.add(an)}}
  grp.userData.c=c0;return grp}
 function scanB3(){if(!R3||!me)return;const feats=[...map.querySourceFeatures('omt',{sourceLayer:'building'}),...LM],c=[];
- for(const f of feats){let cc=f.geometry.coordinates;while(Array.isArray(cc[0]))cc=cc[0];const dx=cc[0]-me.x,dy=cc[1]-me.y;if(Math.abs(dx)>.0075||Math.abs(dy)>.006)continue;
+ for(const f of feats){let cc=f.geometry.coordinates;while(Array.isArray(cc[0]))cc=cc[0];const dx=cc[0]-me.x,dy=cc[1]-me.y;if(Math.abs(dx)>.0085||Math.abs(dy)>.0068)continue;
   const key=(f.id!=null?f.id+':':'')+cc[0].toFixed(6)+','+cc[1].toFixed(6)+','+(f.properties.render_height||0);if(B3.has(key))continue;B3.set(key,null);c.push([dx*dx*7.8e9+dy*dy*1.24e10,key,f])}
  c.sort((a,b)=>a[0]-b[0]);QU.push(...c);
- for(const[k,gp]of B3)if(gp){const q=gp.userData.c;if(Math.abs(q[0]-me.x)>.012||Math.abs(q[1]-me.y)>.0095){G.bld.remove(gp);gp.traverse(o=>{if(o.geometry)o.geometry.dispose()});B3.delete(k)}}}
+ for(const[k,gp]of B3)if(gp){const q=gp.userData.c;if(Math.abs(q[0]-me.x)>.0135||Math.abs(q[1]-me.y)>.011){G.bld.remove(gp);gp.traverse(o=>{if(o.geometry)o.geometry.dispose()});B3.delete(k)}}}
 function rebuild(){const T=THREE,gz=me.gz||0,Z=gz+.12;lastR=[me.x,me.y];lastRT=performance.now();
  G.flat.children.slice().forEach(o=>{o.geometry.dispose();G.flat.remove(o)});
- const nr=(x,y)=>Math.abs(x-me.x)<.0075&&Math.abs(y-me.y)<.006,rd=[],dh=[],TRP=[],LMP=[];
+ const nr=(x,y)=>Math.abs(x-me.x)<.0085&&Math.abs(y-me.y)<.0068,rd=[],dh=[],TRP=[],LMP=[];
  const quad=(A,x0,y0,x1,y1,hw,y)=>{const dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy)||1,nx=-dy/L*hw,ny=dx/L*hw;A.push(x0+nx,y,-(y0+ny),x0-nx,y,-(y0-ny),x1-nx,y,-(y1-ny),x0+nx,y,-(y0+ny),x1-nx,y,-(y1-ny),x1+nx,y,-(y1+ny))};
  const WD={motorway:18,trunk:16,primary:14,secondary:11,tertiary:9,minor:7,service:4.5};let n=0;
  try{for(const f of map.querySourceFeatures('omt',{sourceLayer:'transportation'})){const c=f.properties.class,w=WD[c];if(!w)continue;
@@ -532,7 +532,7 @@ function rebuild(){const T=THREE,gz=me.gz||0,Z=gz+.12;lastR=[me.x,me.y];lastRT=p
   const g=f.geometry,ps=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
   for(const p of ps){const r=p[0];if(!nr(r[0][0],r[0][1]))continue;try{const sh=new T.Shape(r.map(c=>new T.Vector2(toX(c[0]),toY(c[1]))));const ms=new T.Mesh(new T.ShapeGeometry(sh),new T.MeshBasicMaterial({color:col,side:T.DoubleSide}));ms.rotation.x=-Math.PI/2;ms.position.y=gz+y;G.flat.add(ms)}catch(e){}
    if(sl!=='water'&&(sl==='park'||f.properties.class==='wood')){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const q of r){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}
-    x0=Math.max(x0,me.x-.0075);x1=Math.min(x1,me.x+.0075);y0=Math.max(y0,me.y-.006);y1=Math.min(y1,me.y+.006);
+    x0=Math.max(x0,me.x-.0085);x1=Math.min(x1,me.x+.0085);y0=Math.max(y0,me.y-.0068);y1=Math.min(y1,me.y+.0068);
     for(let x=x0;x<x1;x+=9/88300)for(let y=y0;y<y1&&m<1800;y+=9/111320){const xx=x+(H3(x,y)-.5)*5/88300,yy=y+(H3(y,x)-.5)*5/111320;if(inRing(xx,yy,r)){TRP.push([toX(xx),-toY(yy),H3(xx,yy)]);m++}}}}}}catch(e){}
  const d=new T.Object3D,col=new T.Color(),PAL=['#2f6b34','#3c7d3a','#27552d','#5b7a32','#7a6a2e','#8a5a26'];let ci=0,ti=0;
  for(const[x,z,r]of TRP){if(ti>=6000||ci>=11990)break;const th=2.2+r*1.8,rx=1.6+r*1.5,ry=rx*1.1;
@@ -543,10 +543,11 @@ function rebuild(){const T=THREE,gz=me.gz||0,Z=gz+.12;lastR=[me.x,me.y];lastRT=p
  let li=0;d.rotation.set(0,0,0);for(const[x,z]of LMP){if(li>=2000)break;d.scale.set(1,7,1);d.position.set(x,gz+3.5,z);d.updateMatrix();G.pole.setMatrixAt(li,d.matrix);d.scale.set(1,1,1);d.position.set(x,gz+7.2,z);d.updateMatrix();G.head.setMatrixAt(li,d.matrix);li++}
  G.pole.count=G.head.count=li;for(const m of[G.trk,G.can,G.pole,G.head]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}}
 function render3(){if(!R3)init3();
- if(R3&&mode!=='home'&&CAM&&me){G3.style.display='block';const X=toX(CAM.lng),Z=-toY(CAM.lat);cam3.position.set(X,CAM.alt,Z);cam3.lookAt(X+CAM.sx*CAM.c,CAM.alt-CAM.s,Z-CAM.cy*CAM.c);G.ground.position.set(X,(me.gz||0)-.2,Z);
+ if(R3&&mode!=='home'&&CAM&&me){G3.style.display='block';if(!G.hid){try{['bld','lm','trees'].forEach(l=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility','none'))}catch(e){}G.hid=1}
+  const X=toX(CAM.lng),Z=-toY(CAM.lat);cam3.position.set(X,CAM.alt,Z);cam3.lookAt(X+CAM.sx*CAM.c,CAM.alt-CAM.s,Z-CAM.cy*CAM.c);G.ground.position.set(X,(me.gz||0)-.2,Z);
   if(!lastR||performance.now()-lastRT>4000||Math.hypot((me.x-lastR[0])*88300,(me.y-lastR[1])*111320)>100){try{rebuild();scanB3()}catch(e){console.warn(e)}}
   for(const[,k,f]of QU.splice(0,16)){try{const m=mkB(f);if(m){B3.set(k,m);G.bld.add(m)}}catch(e){}}
-  R3.render(sc3,cam3)}else G3.style.display='none';requestAnimationFrame(render3)}
+  R3.render(sc3,cam3)}else{G3.style.display='none';if(G.hid){try{['bld','lm'].forEach(l=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility','visible'))}catch(e){}G.hid=0}}requestAnimationFrame(render3)}
 setInterval(()=>{if(R3&&mode!=='home'&&me)try{scanB3()}catch(e){}},1500);
 requestAnimationFrame(render3);
 
