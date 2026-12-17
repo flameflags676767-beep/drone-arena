@@ -11,6 +11,12 @@ button:hover{filter:brightness(1.15)}button:disabled{background:#333;border-colo
 button.g{background:#2f8f4e;border-color:#8fe0a5}button.d{background:#444;border-color:#777}
 #coin{left:14px;top:14px;font-weight:800;font-size:18px}
 #home{position:fixed;inset:0;z-index:4;pointer-events:none}
+#fw{position:fixed;inset:0;z-index:2;pointer-events:none}
+#title{background:linear-gradient(90deg,#7df9ff,#ff6bd6);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 14px #b24cff)}
+#sub{position:absolute;left:0;right:0;top:calc(7% + 70px);text-align:center;letter-spacing:3px;opacity:.9;text-shadow:0 2px 10px #000}
+#home::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,transparent 35%,rgba(2,3,14,.78) 100%)}
+#my,.op{filter:drop-shadow(0 0 12px #7df9ff)}.op{filter:drop-shadow(0 0 12px #ff4d4d)}
+.sg{text-align:center;pointer-events:none;font-weight:800;font-size:12px;text-shadow:0 0 8px #ff2bd6,0 0 16px #00e5ff}
 #hd{position:absolute;left:50%;top:50%;width:min(460px,80vw);transform:translate(-50%,-62%);animation:bob 3s ease-in-out infinite;filter:drop-shadow(0 40px 25px rgba(0,0,0,.5))}
 @keyframes bob{50%{transform:translate(-50%,-68%)}}
 #title{position:absolute;left:0;right:0;top:7%;text-align:center;font-size:clamp(28px,5vw,54px);font-weight:900;letter-spacing:4px;text-shadow:0 4px 20px #000}
@@ -34,10 +40,10 @@ button.g{background:#2f8f4e;border-color:#8fe0a5}button.d{background:#444;border
 #st{position:absolute;right:14px;bottom:14px;font-size:13px;text-align:right}
 .op{width:90px;pointer-events:none}.op small{display:block;text-align:center;font-weight:800;text-shadow:0 1px 4px #000;color:#ff8080}
 </style></head><body>
-<div id="map"></div>
+<div id="map"></div><canvas id="fw"></canvas>
 <div class="p" id="coin">🪙 <span id="cv">0</span></div>
 
-<div id="home"><div id="title">SEOUL DRONE ARENA</div><div id="hd"></div><div id="dn"></div>
+<div id="home"><div id="title">SEOUL DRONE ARENA</div><div id="sub">🌙 서울의 밤 · 남산타워 불꽃놀이</div><div id="hd"></div><div id="dn"></div>
 <div id="bar"><button class="g" id="bShop">🛒 상점</button><button id="bFight">⚔️ 1대1 대전</button></div></div>
 
 <div id="shop"><h2 style="margin:0">🛒 드론 상점</h2><div id="cards"></div><button class="d" id="sx">닫기</button></div>
@@ -54,7 +60,7 @@ button.g{background:#2f8f4e;border-color:#8fe0a5}button.d{background:#444;border
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.0.0/dist/maplibre-gl.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-const CENTER=[126.9780,37.5665]; // 서울 시청 앞
+const CENTER=[126.9840,37.5565],HOME=[126.9882,37.5512],NSN=HOME; // 대전 중심 / 남산타워
 /* ---------- 드론 목록 (비쌀수록 강해짐) ---------- */
 const DRONES=[
  {n:'기본 쿼드',p:0,spd:30,hp:100,dmg:8,rate:3,c:'#8a8f98',a:'#e8191f',sz:1},
@@ -72,22 +78,31 @@ function svg(i){const d=DRONES[i],A=[[35,38],[165,38],[48,90],[152,90]];
  <ellipse cx="100" cy="66" rx="30" ry="17" fill="${d.c}" stroke="${d.a}" stroke-width="2"/><ellipse cx="100" cy="60" rx="18" ry="9" fill="#9fd8ff" opacity=".85"/>
  <circle cx="100" cy="80" r="5" fill="#111" stroke="${d.a}"/></svg>`}
 /* ---------- 지도: 위성 사진 텍스처 + 3D 건물 + 지형 ---------- */
-const map=new maplibregl.Map({container:'map',center:CENTER,zoom:16.2,pitch:62,bearing:0,maxPitch:85,interactive:false,attributionControl:false,
+const LX=88300,box=(x,y,w)=>{const a=w/LX,b=w/M0;return[[x-a,y-b],[x+a,y-b],[x+a,y+b],[x-a,y+b],[x-a,y-b]]},M0=111320;
+const ft=(k,x,y,w,b,h,c)=>({type:'Feature',properties:{k,render_min_height:b,render_height:h,c},geometry:{type:'Polygon',coordinates:[box(x,y,w)]}});
+const SX=126.9873,SY=37.5506,NS={type:'FeatureCollection',features:[ft('t',NSN[0],NSN[1],5,0,190,'#fff'),ft('t',NSN[0],NSN[1],12,140,165,'#fff'),ft('t',NSN[0],NSN[1],1.2,190,237,'#fff'),
+ ft('s',SX,SY,28,0,3,'#ff2bd6'),ft('s',SX-.0002,SY,3,3,26,'#00e5ff'),ft('s',SX+.0002,SY,3,3,26,'#00e5ff'),
+ ...[[-.0004,'#ff2bd6'],[-.00013,'#00e5ff'],[.00013,'#b24cff'],[.0004,'#ffe44d']].map(([o,c])=>ft('b',SX+o,SY+.0001,1.2,0,330,c))]};
+const map=new maplibregl.Map({container:'map',center:HOME,zoom:15.7,pitch:62,bearing:0,maxPitch:85,interactive:false,attributionControl:false,
  style:{version:8,
  sources:{sat:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19},
   omt:{type:'vector',url:'https://tiles.openfreemap.org/planet'},
-  dem:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],tileSize:256,maxzoom:14,encoding:'terrarium'}},
- sky:{'sky-color':'#7fb4ee','horizon-color':'#e4edf6','fog-color':'#e4edf6','sky-horizon-blend':.5,'horizon-fog-blend':.6,'fog-ground-blend':.4},
- layers:[{id:'sat',type:'raster',source:'sat',paint:{'raster-saturation':.1,'raster-contrast':.08}},
+  nsrc:{type:'geojson',data:NS},dem:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],tileSize:256,maxzoom:14,encoding:'terrarium'}},
+ sky:{'sky-color':'#04061a','horizon-color':'#3a1d5c','fog-color':'#1a1038','sky-horizon-blend':.6,'horizon-fog-blend':.7,'fog-ground-blend':.5},
+ layers:[{id:'sat',type:'raster',source:'sat',paint:{'raster-brightness-max':.34,'raster-saturation':-.25,'raster-contrast':.25,'raster-hue-rotate':200}},
+  {id:'roads',type:'line',source:'omt','source-layer':'transportation',minzoom:11,filter:['in',['get','class'],['literal',['motorway','trunk','primary','secondary','tertiary','minor','service']]],layout:{'line-cap':'round'},paint:{'line-color':'#ffb454','line-opacity':.85,'line-blur':1.2,'line-width':['interpolate',['linear'],['zoom'],11,.6,16,3.2,19,9]}},
   {id:'bld',type:'fill-extrusion',source:'omt','source-layer':'building',minzoom:13,
-   paint:{'fill-extrusion-color':['interpolate',['linear'],['get','render_height'],0,'#d9d2c6',40,'#c4ccd6',120,'#9fb2c8'],
-   'fill-extrusion-height':['coalesce',['get','render_height'],8],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.93,'fill-extrusion-vertical-gradient':true}}]}});
+   paint:{'fill-extrusion-color':['interpolate',['linear'],['get','render_height'],0,'#232842',40,'#2b3556',120,'#41507f'],
+   'fill-extrusion-height':['coalesce',['get','render_height'],8],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.93,'fill-extrusion-vertical-gradient':true}},
+  {id:'ns',type:'fill-extrusion',source:'nsrc',filter:['==',['get','k'],'t'],paint:{'fill-extrusion-color':'#ffffff','fill-extrusion-height':['get','render_height'],'fill-extrusion-base':['get','render_min_height']}},
+  {id:'stage',type:'fill-extrusion',source:'nsrc',filter:['==',['get','k'],'s'],paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-height':['get','render_height'],'fill-extrusion-base':['get','render_min_height']}},
+  {id:'beams',type:'fill-extrusion',source:'nsrc',filter:['==',['get','k'],'b'],paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-opacity':.5,'fill-extrusion-height':['get','render_height'],'fill-extrusion-base':0}}]}});
 map.on('load',()=>{try{map.setTerrain({source:'dem',exaggeration:1.1})}catch(e){}});
 map.on('error',e=>{if(!map.loaded())console.warn(e.error&&e.error.message)});
 /* ---------- 홈 ---------- */
 let mode='home';
 function renderHome(){$('hd').innerHTML=svg(S.eq);$('dn').textContent=DRONES[S.eq].n;save()}
-let hb=0;(function spin(){if(mode==='home'){hb=(hb+.04)%360;map.jumpTo({bearing:hb,center:CENTER,zoom:16.3,pitch:62})}requestAnimationFrame(spin)})();
+let hb=0;(function spin(){if(mode==='home'){hb=(hb+.04)%360;map.jumpTo({bearing:hb,center:HOME,zoom:15.7,pitch:64})}requestAnimationFrame(spin)})();
 function renderShop(){$('cards').innerHTML=DRONES.map((d,i)=>{const own=S.own.includes(i),on=S.eq===i,bar=(v,m)=>`<div class="st">${v}<i style="width:${v/m*100}%"></i></div>`;
  return `<div class="c ${on?'on':''}">${svg(i)}<h3>${d.n}</h3>속도${bar(d.spd,90)}체력${bar(d.hp,320)}공격${bar(d.dmg,24)}연사${bar(d.rate,6)}
  <div class="pr">${d.p?'🪙 '+d.p.toLocaleString():'무료'}</div>
@@ -136,7 +151,7 @@ function shoot(t){const d=DRONES[me.skin];if(t-lastShot<1000/d.rate)return;lastS
  const a=me.yaw*Math.PI/180,ang=Math.acos(Math.min(1,(dx*Math.sin(a)+dy*Math.cos(a))/(hd||1)))*180/Math.PI,el=Math.abs(Math.atan2(dz,hd))*180/Math.PI;
  if(dist<380&&ang<5+30/(1+dist/40)&&el<14)Net.send({t:'hit',dmg:d.dmg}),say('HIT!',150)}
 let note=0,lt=0,running=false;
-function roof(x,y,z){const p=map.project([x,y]);let h=0;for(const f of map.queryRenderedFeatures(p,{layers:['bld']}))h=Math.max(h,f.properties.render_height||0);return h}
+function roof(x,y,z){const p=map.project([x,y]);let h=0;for(const f of map.queryRenderedFeatures(p,{layers:['bld','ns','stage']}))h=Math.max(h,f.properties.render_height||0);return h}
 function loopStart(){if(running)return;running=true;requestAnimationFrame(loop)}
 function loop(t){if(mode==='home'){running=false;return}const dt=Math.min(.05,(t-lt)/1000||.016);lt=t;const d=DRONES[me.skin];
  if(!over){ if(keys.KeyQ||keys.ArrowLeft)me.yaw-=110*dt;if(keys.KeyE||keys.ArrowRight)me.yaw+=110*dt;
@@ -153,5 +168,22 @@ function loop(t){if(mode==='home'){running=false;return}const dt=Math.min(.05,(t
  $('my').style.transform=`translateX(-50%) rotate(${(me.vx*Math.cos(me.yaw*Math.PI/180)-me.vy*Math.sin(me.yaw*Math.PI/180))/d.spd*10}deg)`;
  if(op&&fight){const dx=(op.x-me.x)*ml(me.y),dy=(op.y-me.y)*M,hd=Math.hypot(dx,dy),a=me.yaw*Math.PI/180;$('cross').classList.toggle('lock',Math.acos(Math.min(1,(dx*Math.sin(a)+dy*Math.cos(a))/(hd||1)))*57.3<8&&hd<380)}
  requestAnimationFrame(loop)}
+/* ---------- 남산 콘서트 무대(오리지널 실루엣) + 타워 네온 ---------- */
+map.on('load',()=>{const el=document.createElement('div');el.className='sg';
+ const fg=(x,c)=>`<g stroke="${c}" stroke-width="3" fill="none" stroke-linecap="round" style="filter:drop-shadow(0 0 4px ${c})"><circle cx="${x}" cy="14" r="8"/><path d="M${x} 22v26M${x-14} 34l14-6 14 6M${x} 48l-10 22M${x} 48l10 22"/></g>`;
+ el.innerHTML=`<svg viewBox="0 0 150 76" width="130">${fg(35,'#00e5ff')}${fg(75,'#ff2bd6')}${fg(115,'#ffe44d')}<path d="M118 30l26-22" stroke="#ffe44d" stroke-width="3"/></svg>K-POP 데몬 헌터 라이브`;
+ new maplibregl.Marker({element:el,anchor:'bottom',offset:[0,-30]}).setLngLat([SX,SY]).addTo(map)});
+setInterval(()=>{try{const h=(Date.now()/25)%360;map.setPaintProperty('ns','fill-extrusion-color','hsl('+h+',95%,62%)')}catch(e){}},250);
+/* ---------- 불꽃놀이 (남산 위) ---------- */
+const fw=$('fw'),fx=fw.getContext('2d');let FP=[],nf=0,flt=0;
+const fwr=()=>{fw.width=innerWidth;fw.height=innerHeight};fwr();addEventListener('resize',fwr);
+function burst(){const lng=NSN[0]+(Math.random()-.5)*.007,lat=NSN[1]+(Math.random()-.5)*.004,alt=140+Math.random()*260,p=map.project([lng,lat]),
+ ppm=Math.pow(2,map.getZoom())/(78271.5*Math.cos(lat*Math.PI/180)),cx=p.x,cy=p.y-alt*ppm*Math.cos(map.getPitch()*Math.PI/180),R=(60+Math.random()*70)*ppm,h=Math.random()*360,n=80+(Math.random()*50|0),two=Math.random()<.4;
+ if(cx<-300||cx>innerWidth+300||cy<-300||cy>innerHeight+300)return;
+ for(let i=0;i<n;i++){const a=i/n*6.283,sp=R*(.55+Math.random()*.55)*(two&&i%2?.55:1);FP.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:1,h:two&&i%2?(h+160)%360:h,g:R*.5})}}
+(function fwl(t){const dt=Math.min(.05,(t-flt)/1000||.016);flt=t;fx.globalCompositeOperation='destination-out';fx.fillStyle='rgba(0,0,0,.2)';fx.fillRect(0,0,fw.width,fw.height);fx.globalCompositeOperation='lighter';
+ if(t>nf){burst();if(Math.random()<.4)setTimeout(burst,200);nf=t+900+Math.random()*1500}
+ FP=FP.filter(q=>q.l>0);for(const q of FP){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=1-1.6*dt;q.vy=q.vy*(1-1.6*dt)+q.g*dt;q.l-=dt/1.7;fx.fillStyle=`hsla(${q.h},100%,${60+q.l*20}%,${Math.max(0,q.l)})`;fx.beginPath();fx.arc(q.x,q.y,1.2+q.l*1.8,0,6.283);fx.fill()}
+ requestAnimationFrame(fwl)})(0);
 renderHome();
 </script></body></html>
