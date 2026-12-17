@@ -75,7 +75,7 @@ addEventListener('unhandledrejection',e=>console.warn(e.reason));
 <script>if(!window.maplibregl){document.body.insertAdjacentHTML('beforeend','<div style="position:fixed;inset:0;z-index:99;background:#0b1118;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;font-size:18px">지도 라이브러리(maplibre)를 불러오지 못했어요.<br>인터넷 연결을 확인하고, 파일을 미리보기가 아니라 브라우저에서 직접 열어 주세요.</div>')}</script>
 <script>
 const $=id=>document.getElementById(id);
-const CENTER=[126.9840,37.5565],HOME=[126.9882,37.5512],NSN=HOME; // 대전 중심 / 남산타워
+const CENTER=[127.0276,37.4979],HOME=[127.0330,37.5030],NSN=HOME,TW=[126.9882,37.5512]; // 대전 중심 / 남산타워
 /* ---------- 드론 목록 (비쌀수록 강해짐) ---------- */
 const DRONES=[
  {n:'기본 쿼드',p:0,spd:30,hp:100,dmg:8,rate:3,c:'#8a8f98',a:'#e8191f',sz:1},
@@ -95,20 +95,20 @@ function svgOld(i){const d=DRONES[i],A=[[35,38],[165,38],[48,90],[152,90]];
 /* ---------- 지도: 위성 사진 텍스처 + 3D 건물 + 지형 ---------- */
 const LX=88300,box=(x,y,w)=>{const a=w/LX,b=w/M0;return[[x-a,y-b],[x+a,y-b],[x+a,y+b],[x-a,y+b],[x-a,y-b]]},M0=111320;
 const ft=(k,x,y,w,b,h,c)=>({type:'Feature',properties:{k,render_min_height:b,render_height:h,c},geometry:{type:'Polygon',coordinates:[box(x,y,w)]}});
-const NS={type:'FeatureCollection',features:[ft('t',NSN[0],NSN[1],5,0,190,'#fff'),ft('t',NSN[0],NSN[1],12,140,165,'#fff'),ft('t',NSN[0],NSN[1],1.2,190,237,'#fff')]};
-const map=new maplibregl.Map({container:'map',center:HOME,zoom:15.7,pitch:62,bearing:0,maxPitch:85,interactive:false,attributionControl:false,
+const NS={type:'FeatureCollection',features:[ft('t',TW[0],TW[1],5,0,190,'#fff'),ft('t',TW[0],TW[1],12,140,165,'#fff'),ft('t',TW[0],TW[1],1.2,190,237,'#fff')]};
+const map=new maplibregl.Map({container:'map',center:HOME,zoom:15.7,pitch:62,bearing:0,maxPitch:85,fadeDuration:0,maxTileCacheSize:700,cancelPendingTileRequestsWhileZooming:false,interactive:false,attributionControl:false,
  style:{version:8,
  sources:{sat:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19},
   omt:{type:'vector',url:'https://tiles.openfreemap.org/planet'},
   nsrc:{type:'geojson',data:NS},dem:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],tileSize:256,maxzoom:14,encoding:'terrarium'}},
  sky:{'sky-color':'#04061a','horizon-color':'#3a1d5c','fog-color':'#1a1038','sky-horizon-blend':.6,'horizon-fog-blend':.7,'fog-ground-blend':.5},
- layers:[{id:'sat',type:'raster',source:'sat',paint:{'raster-brightness-max':.34,'raster-saturation':-.25,'raster-contrast':.25,'raster-hue-rotate':200}},
+ layers:[{id:'sat',type:'raster',source:'sat',paint:{'raster-brightness-max':.46,'raster-saturation':-.25,'raster-contrast':.25,'raster-hue-rotate':200}},
   {id:'roads',type:'line',source:'omt','source-layer':'transportation',minzoom:11,filter:['in',['get','class'],['literal',['motorway','trunk','primary','secondary','tertiary','minor','service']]],layout:{'line-cap':'round'},paint:{'line-color':'#ffb454','line-opacity':.85,'line-blur':1.2,'line-width':['interpolate',['linear'],['zoom'],11,.6,16,3.2,19,9]}},
   {id:'bld',type:'fill-extrusion',source:'omt','source-layer':'building',minzoom:13,
    paint:{'fill-extrusion-color':['interpolate',['linear'],['get','render_height'],0,'#232842',40,'#2b3556',120,'#41507f'],
    'fill-extrusion-height':['coalesce',['get','render_height'],8],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.93,'fill-extrusion-vertical-gradient':true}},
   {id:'ns',type:'fill-extrusion',source:'nsrc',filter:['==',['get','k'],'t'],paint:{'fill-extrusion-color':'#ffffff','fill-extrusion-height':['get','render_height'],'fill-extrusion-base':['get','render_min_height']}},]}});
-map.on('load',()=>{try{map.setTerrain({source:'dem',exaggeration:1.1})}catch(e){}});
+map.on('load',()=>{try{map.setTerrain({source:'dem',exaggeration:1})}catch(e){}});
 map.on('error',e=>{if(!map.loaded())console.warn(e.error&&e.error.message)});
 /* ---------- 홈 ---------- */
 let mode='home';
@@ -164,16 +164,16 @@ function loop(t){if(mode==='home'){running=false;return}const dt=Math.min(.05,(t
  if(!over){ if(keys.KeyQ||keys.ArrowLeft)me.yaw-=110*dt;if(keys.KeyE||keys.ArrowRight)me.yaw+=110*dt;
  const a=me.yaw*Math.PI/180,f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD||keys.KeyK?1:0)-(keys.KeyA||keys.KeyJ?1:0),u=(keys.Space?1:0)-(keys.ShiftLeft||keys.ShiftRight?1:0),k=Math.min(1,dt*2.4),sp=(fight||mode==='wait'?d.spd:0)*(keys.KeyX?5:1);
  me.vx+=((f*Math.sin(a)+s*Math.cos(a))*sp-me.vx)*k;me.vy+=((f*Math.cos(a)-s*Math.sin(a))*sp-me.vy)*k;me.vz+=(u*sp*.6-me.vz)*k;
- let nx=me.x+me.vx*dt/ml(me.y),ny=me.y+me.vy*dt/M,nz=Math.max(3,Math.min(600,me.z+me.vz*dt));
- if(t-tq>400){tq=t;scanB()}const h=roof(nx,ny,me.z);if(h&&nz<h+3){if(me.z>=h+3)nz=h+3,me.vz=0;else{nx=me.x;ny=me.y;me.vx=me.vy=0;if(t>note){say('건물이에요! Space로 올라가세요',900);note=t+1200}}}
- me.x=Math.min(127.20,Math.max(126.75,nx));me.y=Math.min(37.72,Math.max(37.40,ny));me.z=nz;
+ let nx=me.x+me.vx*dt/ml(me.y),ny=me.y+me.vy*dt/M,nz=Math.max(8,Math.min(600,me.z+me.vz*dt));
+ if(t-tq>400){tq=t;scanB()}const bk=(x,y)=>Math.max(roof(x,y,me.z),roof(x+3e-5,y,me.z),roof(x-3e-5,y,me.z),roof(x,y+2.7e-5,me.z),roof(x,y-2.7e-5,me.z)),bad=(x,y)=>{const q=bk(x,y);return q&&nz<q+3};const h=bk(nx,ny);if(h&&nz<h+3){if(me.z>=h+3)nz=h+3,me.vz=0;else{if(!bad(nx,me.y)){ny=me.y;me.vy*=.3}else if(!bad(me.x,ny)){nx=me.x;me.vx*=.3}else{nx=me.x;ny=me.y;me.vx*=.3;me.vy*=.3}if(t>note){say('건물이에요! 비껴 날거나 Space로 올라가세요',900);note=t+1500}}}
+ me.x=Math.min(127.115,Math.max(127.000,nx));me.y=Math.min(37.545,Math.max(37.465,ny));me.z=nz;
  if(firing)shoot(t);
  if(t-lastSend>66&&peer){lastSend=t;Net.send({t:'state',x:me.x,y:me.y,z:me.z,yaw:me.yaw,skin:me.skin,hp:me.hp})}}
- {const q=map.queryTerrainElevation([me.x,me.y])||0;me.gz=me.gz===undefined?q:me.gz+(q-me.gz)*Math.min(1,dt*4);
+ {const q=map.queryTerrainElevation([me.x,me.y])||0;me.gz=me.gz===undefined?q:Math.max(q,me.gz+(q-me.gz)*Math.min(1,dt*4));
   const a=me.yaw*Math.PI/180,sx=Math.sin(a),cy=Math.cos(a),k=ml(me.y),A=me.gz+me.z,pd=Math.atan2(13,104);
   const fwd=Math.max(-1,Math.min(1,(me.vx*sx+me.vy*cy)/DRONES[me.skin].spd)),pd2=Math.max(.09,camTilt+fwd*.12);shk*=Math.pow(.01,dt);const jt=shk*(Math.random()-.5)*2;
-  CAM={lng:me.x,lat:me.y,alt:A+.4,sx,cy,c:Math.cos(pd2),s:Math.sin(pd2)};
-  map.jumpTo(map.calculateCameraOptionsFromTo(new maplibregl.LngLat(CAM.lng,CAM.lat),CAM.alt,new maplibregl.LngLat(me.x+sx*90/k,me.y+cy*90/M),A+.4-Math.tan(pd2)*90+jt))}
+  const ch=view===1,pdc=ch?pd:pd2;CAM={lng:me.x-(ch?sx*14/k:0),lat:me.y-(ch?cy*14/M:0),alt:A+(ch?5:.4),sx,cy,c:Math.cos(pdc),s:Math.sin(pdc)};
+  map.jumpTo(map.calculateCameraOptionsFromTo(new maplibregl.LngLat(CAM.lng,CAM.lat),CAM.alt,new maplibregl.LngLat(me.x+sx*90/k,me.y+cy*90/M),A+(ch?-8:.4-Math.tan(pd2)*90)+jt))}
  if(op&&opMk)posEl(op,opMk.getElement());
  if(free)aiTick(dt);aim();stepFX(dt);$('mh').style.width=Math.max(0,me.hp/me.max*100)+'%';$('alt').textContent=Math.round(me.z);$('spd').textContent=Math.round(Math.hypot(me.vx,me.vy,me.vz)*3.6);
 
@@ -312,17 +312,24 @@ function svg(i){return THUMB[i]?'<img src="'+THUMB[i]+'" style="width:100%;displ
 function mountSkin(id){const h=id==='hd';document.body.style.cursor=h?'':'none';if(window.THREE){$(id).innerHTML='';$(id).appendChild(SKC);pickSkin(S.eq)}else $(id).innerHTML=svgOld(S.eq)}
 if(window.THREE)try{const T=THREE,R=new T.WebGLRenderer({canvas:SKC,alpha:true,antialias:true});R.setSize(520,364,false);SKC.style.cssText='width:100%;height:auto;display:block';
 const sc=new T.Scene,ca=new T.PerspectiveCamera(32,1/.7,.1,50);ca.position.set(0,2.5,6.6);ca.lookAt(0,0,0);
-sc.add(new T.HemisphereLight(0xffffff,0x556066,2.4));const dl=new T.DirectionalLight(0xffffff,2.5);dl.position.set(3,6,4);sc.add(dl);
+sc.add(new T.HemisphereLight(0xffffff,0x556066,2.4));const dl=new T.DirectionalLight(0xffffff,2.5);dl.position.set(3,6,4);sc.add(dl);const rim=new T.DirectionalLight(0x7aa8ff,1.8);rim.position.set(-4,2,-5);sc.add(rim);
 const mt=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.45,metalness:.3,...o});
 const add=(p,g,m,x=0,y=0,z=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
 const cyl=(a,b,h)=>new T.CylinderGeometry(a,b,h,28),box=(x,y,z)=>new T.BoxGeometry(x,y,z);
 const prop=(g,props,x,y,z,len,m,n)=>{const q=new T.Group;q.position.set(x,y,z);for(let i=0;i<n;i++){const b=add(q,box(len,.025,len*.16),m);b.rotation.y=i*Math.PI/n}g.add(q);props.push(q)};
-function quad(c,ac){const g=new T.Group,P=[],k=mt(c),red=mt(ac);
- add(g,box(.8,.22,1.3),k);const d=add(g,new T.SphereGeometry(.4,32,16),mt(0xe4e6e8,{roughness:.15}),0,.11,-.1);d.scale.set(.8,.35,1.25);
- for(const x of[-1,1])for(const z of[-1,1]){const px=x*.95,pz=z*.95,a=add(g,box(1.35,.09,.1),k,px/2,0,pz/2);a.rotation.y=-Math.atan2(pz,px);
-  add(g,cyl(.09,.09,.4),mt(0xbbbbbb),px,-.02,pz);const r=add(g,new T.TorusGeometry(.78,.06,8,48),k,px,.14,pz);r.rotation.x=Math.PI/2;
-  for(let i=0;i<3;i++){const s=add(g,box(.78,.04,.05),k,px+Math.cos(i*2.09)*.39,-.02,pz+Math.sin(i*2.09)*.39);s.rotation.y=-i*2.09}
-  prop(g,P,px,.25,pz,1.25,z>0?red:k,1)}
+function quad(c,ac){const g=new T.Group,P=[],k=mt(c,{metalness:.55,roughness:.3}),red=mt(ac,{roughness:.4}),cf=mt(0x15171a,{metalness:.3,roughness:.55}),alu=mt(0xcfd3d8,{metalness:.95,roughness:.2}),led=new T.MeshBasicMaterial({color:ac});
+ add(g,box(.64,.06,1.3),cf,0,-.1,.02);add(g,box(.6,.05,1.15),cf,0,.17,.06);
+ for(const z of[-.42,.4])for(const x of[-.24,.24])add(g,cyl(.035,.035,.27),alu,x,.04,z);
+ add(g,box(.48,.15,.72),mt(0x1d2025,{roughness:.7}),0,-.21,.08);add(g,box(.5,.02,.1),red,0,-.14,.08);add(g,box(.5,.02,.1),red,0,-.28,.08);
+ add(g,box(.38,.07,.5),mt(0x0e5a2a),0,.12,.1);add(g,box(.1,.05,.12),alu,.1,.16,.2);
+ add(g,box(.34,.3,.3),k,0,.09,-.66);add(g,box(.3,.02,.04),led,0,.07,-.5);
+ const lens=add(g,cyl(.115,.115,.1),mt(0x050608,{metalness:.6}),0,.09,-.84);lens.rotation.x=Math.PI/2;
+ add(g,new T.SphereGeometry(.085,20,14),mt(0x2c6bff,{metalness:1,roughness:.05,emissive:0x0b2d77}),0,.09,-.9);
+ for(const x of[-.12,.12]){const a=add(g,cyl(.012,.012,.55),cf,x,.28,.62);a.rotation.x=-.5}
+ add(g,box(.5,.03,.1),led,0,-.06,.66);
+ for(const x of[-1,1])for(const z of[-1,1]){const px=x*.95,pz=z*.95,ry=-Math.atan2(pz,px);add(g,box(1.3,.075,.17),k,px/2,.02,pz/2).rotation.y=ry;add(g,box(1.1,.02,.06),cf,px/2,.07,pz/2).rotation.y=ry;
+  add(g,cyl(.15,.17,.16),mt(0x2a2d33,{metalness:.9,roughness:.25}),px,.1,pz);add(g,cyl(.1,.1,.03),alu,px,.2,pz);add(g,cyl(.07,.07,.16),led,px,.27,pz);add(g,cyl(.02,.02,.3),cf,px*1.05,-.12,pz*1.05);
+  add(g,cyl(.66,.66,.004),mt(ac,{transparent:true,opacity:.1,side:T.DoubleSide}),px,.3,pz);prop(g,P,px,.3,pz,1.3,z>0?red:k,1)}
  g.scale.setScalar(.82);return[g,P]}
 function rocket(c,ac){const g=new T.Group,P=[],s=mt(c,{roughness:.8,metalness:.15}),gl=mt(ac,{transparent:true,opacity:.7}),n=mt(0x1b1c1f,{metalness:.8,roughness:.2});
  const pts=[[0,-1.25],[.22,-1.1],[.4,-.6],[.45,.2],[.45,1.1],[.4,1.45],[.25,1.7],[0,1.8]].map(p=>new T.Vector2(...p));add(g,new T.LatheGeometry(pts,40),s);
@@ -330,17 +337,19 @@ function rocket(c,ac){const g=new T.Group,P=[],s=mt(c,{roughness:.8,metalness:.1
   add(h,box(.7,.75,.1),s,.65,-.35,0);add(h,cyl(.19,.01,1.55),s,1.08,-.88,0);add(h,cyl(.19,.19,.18),mt(ac),1.08,-.02,0);add(h,cyl(.015,.19,.48),n,1.08,.32,0);
   prop(h,P,1.08,.1,0,1.35,gl,2)}
  g.scale.setScalar(.78);return[g,P]}
-function jet(c,ac){const g=new T.Group,P=[],k=mt(c,{roughness:.65}),b=mt(ac,{transparent:true,opacity:.85});
- const f=add(g,new T.CapsuleGeometry(.36,2.5,8,28),k);f.rotation.x=Math.PI/2;
- for(const z of[-.65,.75])for(const x of[-1,1]){const w=add(g,box(1.3,.09,z>0?.6:.42),k,x*.8,0,z);w.rotation.y=-x*.2;
-  const pod=add(g,new T.CapsuleGeometry(.24,.35,6,20),k,x*1.5,.08,z);
-  add(g,cyl(.22,.22,.28),mt(0x0c0c0d),x*1.5,-.3,z);prop(g,P,x*1.5,-.48,z,1.5,b,1)}
- add(g,box(.07,.6,.5),k,0,.55,1.45);add(g,box(1.05,.07,.45),k,0,0,1.5);
+function jet(c,ac){const g=new T.Group,P=[],k=mt(c,{roughness:.45,metalness:.6}),dk=mt(0x0c0c0d,{metalness:.7,roughness:.4}),b=mt(ac,{transparent:true,opacity:.85}),led=new T.MeshBasicMaterial({color:ac});
+ add(g,new T.CapsuleGeometry(.36,2.5,12,32),k).rotation.x=Math.PI/2;
+ add(g,new T.SphereGeometry(.3,24,16),mt(0x6aa8ff,{metalness:1,roughness:.05,transparent:true,opacity:.8}),0,.22,-.55).scale.set(.8,.7,2.2);
+ add(g,cyl(.22,.3,.3),dk,0,0,1.6).rotation.x=Math.PI/2;add(g,cyl(.15,.15,.05),led,0,0,1.78).rotation.x=Math.PI/2;
+ for(const x of[-1,1])add(g,box(.05,.05,.7),led,x*1.55,.12,-.65);
+ for(const z of[-.65,.75])for(const x of[-1,1]){const w=add(g,box(1.3,.09,z>0?.6:.42),k,x*.8,0,z);w.rotation.y=-x*.2;add(g,box(.9,.02,.08),led,x*.8,.055,z+(z>0?.2:.14));
+  add(g,new T.CapsuleGeometry(.24,.35,8,24),k,x*1.5,.08,z);add(g,cyl(.22,.22,.28),dk,x*1.5,-.3,z);prop(g,P,x*1.5,-.48,z,1.5,b,1);add(g,box(.03,.18,.03),led,x*1.5,.34,z)}
+ add(g,box(.07,.6,.5),k,0,.55,1.45);add(g,box(.08,.1,.2),led,0,.82,1.55);add(g,box(1.05,.07,.45),k,0,0,1.5);
  g.scale.setScalar(.78);return[g,P]}
 const B=[quad,quad,rocket,jet,jet],rig=new T.Group,mdl=[];sc.add(rig);let cur=0;
 const getM=i=>{if(!mdl[i]){const d=DRONES[i];mdl[i]=B[i](d.c,d.a);mdl[i][0].visible=false;rig.add(mdl[i][0])}return mdl[i]};
 pickSkin=i=>{cur=i;getM(i);mdl.forEach((m,j)=>m&&(m[0].visible=j==i))};
-const TR=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});TR.setSize(260,182);rig.rotation.set(.22,.5,0);
+const TR=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});TR.setSize(520,364);rig.rotation.set(.22,.5,0);
 DRONES.forEach((_,i)=>{pickSkin(i);TR.render(sc,ca);THUMB[i]=TR.domElement.toDataURL()});TR.dispose();rig.rotation.set(0,0,0);pickSkin(S.eq);
 const cl=v=>Math.max(-1,Math.min(1,v));
 (function f(t){if(mode!=='home'&&me){const a=me.yaw*Math.PI/180,sp=DRONES[me.skin].spd,fw=(me.vx*Math.sin(a)+me.vy*Math.cos(a))/sp,sd=(me.vx*Math.cos(a)-me.vy*Math.sin(a))/sp;
@@ -363,10 +372,10 @@ const MISS=[
  {n:'인페르노',g:'S',p:25000,spd:320,turn:6.5,dmg:520,blast:26,cap:8,flr:.3}];
 S.gown=S.gown||[0];S.mown=S.mown||[0];S.gq=S.gq||0;S.mq=S.mq||0;S.sp=S.sp||0;
 let shk=0,camTilt=.12;
-const SPOTS=[{n:'남산·명동',x:126.9850,y:37.5535},{n:'광화문',x:126.9770,y:37.5780},{n:'홍대',x:126.9240,y:37.5563},{n:'여의도·63',x:126.9300,y:37.5200},{n:'강남·코엑스',x:127.0590,y:37.5120},{n:'잠실·롯데타워',x:127.1000,y:37.5150},{n:'노원·도봉',x:127.0560,y:37.6542},{n:'은평·북한산',x:126.9300,y:37.6400},{n:'강서·마곡',x:126.8500,y:37.5600},{n:'관악·사당',x:126.9816,y:37.4766},{n:'송파·올림픽공원',x:127.1217,y:37.5206}];
+const SPOTS=[{n:'강남역',x:127.0276,y:37.4979},{n:'테헤란로·선릉',x:127.0490,y:37.5045},{n:'코엑스·삼성',x:127.0590,y:37.5115},{n:'압구정·청담',x:127.0400,y:37.5270},{n:'도곡·양재',x:127.0430,y:37.4910},{n:'잠실·롯데타워',x:127.1000,y:37.5150}];
 const SPOT=()=>SPOTS[S.sp%SPOTS.length];
-document.head.insertAdjacentHTML('beforeend','<style>#my,#ln{display:none!important}#bar{flex-wrap:wrap}#gnB,#mnB{position:absolute;width:48px;height:48px;border-radius:50%;padding:0;font-size:18px;pointer-events:auto;touch-action:none;display:none;background:#334}#gnB{right:20px;bottom:340px}#mnB{right:110px;bottom:250px}@media(pointer:coarse){#gnB,#mnB{display:block}}</style>');
-$('tip').innerHTML='W/S 전후 · J/K 좌우 · Space 상승 · Shift 하강 · Q/E 회전 · R/F 카메라 각도 · X 부스트(5배) · T 다른 구로 순간이동<br>클릭/L 사격 · M(우클릭) 미사일 · G 플레어 · B 총기 교체 · N 미사일 교체 (손 떼면 제자리 호버)';
+document.head.insertAdjacentHTML('beforeend','<style>body:not(.tp) #my,#ln{display:none!important}#bar{flex-wrap:wrap}#gnB,#mnB{position:absolute;width:48px;height:48px;border-radius:50%;padding:0;font-size:18px;pointer-events:auto;touch-action:none;display:none;background:#334}#gnB{right:20px;bottom:340px}#mnB{right:110px;bottom:250px}@media(pointer:coarse){#gnB,#mnB{display:block}}</style>');
+$('tip').innerHTML='W/S 전후 · J/K 좌우 · Space 상승 · Shift 하강 · Q/E 회전 · R/F 카메라 각도 · X 부스트(5배) · T 강남 다른 지점 이동 · V 시점 전환(FPV/3인칭)<br>클릭/L 사격 · M(우클릭) 미사일 · G 플레어 · B 총기 교체 · N 미사일 교체 (손 떼면 제자리 호버)';
 const bSp=document.createElement('button');bSp.className='d';const spT=()=>bSp.textContent='📍 '+SPOT().n;spT();$('bFight').before(bSp);bSp.onclick=()=>{S.sp=(S.sp+1)%SPOTS.length;save();spT()};
 /* 상점: 드론 + 총기 + 미사일 */
 function renderShop(){
@@ -417,14 +426,52 @@ setInterval(()=>{if(mode==='home'||!me||!CAM)return;const a=me.yaw*Math.PI/180,s
  $('wn').textContent='🔫 '+GUNS[S.gq].g+' '+GUNS[S.gq].n+' · 🚀 '+MISS[S.mq].g+' '+MISS[S.mq].n},50);
 addEventListener('keydown',e=>{if(e.code!=='KeyT'||mode==='home'||e.target.tagName==='INPUT')return;S.sp=(S.sp+1)%SPOTS.length;save();me.x=SPOT().x;me.y=SPOT().y;me.z=150;me.vx=me.vy=me.vz=0;me.gz=undefined;tq=0;say('📍 '+SPOT().n,1200)});
 /* 서울 확장: 한강·녹지·랜드마크 */
-const LM=[ft('L',127.1026,37.5126,30,0,210,'#bfe3ff'),ft('L',127.1026,37.5126,22,200,400,'#d9efff'),ft('L',127.1026,37.5126,13,390,555,'#ffffff'),
- ft('L',126.9400,37.5198,24,0,249,'#e8b32e'),ft('L',126.9255,37.5254,28,0,284,'#9fd0ff'),ft('L',127.0600,37.5115,26,0,228,'#a9b8ff')];
+const LM=[ft('L',127.1026,37.5126,30,0,210,'#bfe3ff'),ft('L',127.1026,37.5126,22,200,400,'#d9efff'),ft('L',127.1026,37.5126,13,390,555,'#ffffff'),ft('L',127.0590,37.5115,26,0,228,'#a9b8ff'),ft('L',127.0262,37.4966,22,0,150,'#9fd0ff'),ft('L',127.0376,37.5000,24,0,140,'#c7d6ff'),ft('L',127.0600,37.5090,20,0,200,'#b9c4ff'),ft('L',127.0495,37.5048,22,0,170,'#a8d4ff'),ft('L',127.0285,37.4985,18,0,120,'#8fb8ff')];
 NS.features.push(...LM);
 function seoul(){try{
+ map.getLayer('bld')&&map.setLayerZoomRange('bld',10,24);
+ map.addSource('trees',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+ map.addLayer({id:'lane',type:'line',source:'omt','source-layer':'transportation',filter:['in',['get','class'],['literal',['motorway','trunk','primary','secondary']]],paint:{'line-color':'#fff2c2','line-opacity':.55,'line-width':['interpolate',['linear'],['zoom'],14,.3,19,1.4],'line-dasharray':[3,3]}},'bld');
+ map.addLayer({id:'trees',type:'fill-extrusion',source:'trees',paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-height':['get','t'],'fill-extrusion-base':['get','h'],'fill-extrusion-vertical-gradient':true}});
  map.addLayer({id:'water',type:'fill',source:'omt','source-layer':'water',paint:{'fill-color':'#0a2f5e','fill-opacity':.88}},'roads');
  map.addLayer({id:'green',type:'fill',source:'omt','source-layer':'landcover',filter:['in',['get','class'],['literal',['wood','grass']]],paint:{'fill-color':'#0e3b28','fill-opacity':.5}},'roads');
  map.addSource('lm',{type:'geojson',data:{type:'FeatureCollection',features:LM}});
  map.addLayer({id:'lm',type:'fill-extrusion',source:'lm',paint:{'fill-extrusion-color':['get','c'],'fill-extrusion-height':['get','render_height'],'fill-extrusion-base':['get','render_min_height'],'fill-extrusion-vertical-gradient':true}});
- map.setLight({anchor:'viewport',color:'#9bb4ff',intensity:.4})}catch(e){console.warn(e)}}
+ map.setLight({anchor:'viewport',color:'#9bb4ff',intensity:.4})}catch(e){console.warn(e)}
+ try{if(map.setSourceTileLodSettings)map.setSourceTileLodSettings(2,3)}catch(e){}}
 map.on('load',seoul);
+</script>
+<script>
+/* ===== 강남 고퀄: 시점 전환 · 가로수/가로등/숲 · 차선 ===== */
+let view=0;
+function setView(v){view=v;document.body.classList.toggle('tp',!!v);osd.style.display=v?'none':'block';say(v?'🎥 3인칭 시점 (V로 전환)':'🎥 FPV 시점 (V로 전환)',1200)}
+addEventListener('keydown',e=>{if(e.code==='KeyV'&&mode!=='home'&&e.target.tagName!=='INPUT')setView(view?0:1)});
+const vB=document.createElement('button');vB.id='vwB';vB.textContent='🎥';$('hud').append(vB);vB.onpointerdown=()=>setView(view?0:1);
+document.head.insertAdjacentHTML('beforeend','<style>#vwB{position:absolute;right:20px;bottom:395px;width:48px;height:48px;border-radius:50%;padding:0;font-size:18px;pointer-events:auto;touch-action:none;display:none;background:#334}@media(pointer:coarse){#vwB{display:block}}#exitF{z-index:6}</style>');
+['bFree','rgo'].forEach(id=>$(id).addEventListener('click',()=>setView(0)));
+let TL=[0,0],TS=0;
+function trees(){if(mode==='home'||!me||!map.getSource('trees'))return;
+ const ddx=(me.x-TL[0])*88300,ddy=(me.y-TL[1])*111320;if(TS&&ddx*ddx+ddy*ddy<6400)return;TL=[me.x,me.y];TS=1;
+ const F=[],hs=(a,b)=>{const v=Math.sin(a*12.9898+b*78.233)*43758.5453;return v-Math.floor(v)},
+ ring=(x,y,r)=>{const P=[];for(let i=0;i<=7;i++){const a=i/7*6.2832;P.push([x+Math.cos(a)*r/88300,y+Math.sin(a)*r/111320])}return[P]},
+ nr=(x,y)=>Math.abs(x-me.x)<.0055&&Math.abs(y-me.y)<.0045,GR=['#2f6b34','#3c7d3a','#27552d','#4d8a3c','#6a8f3a'],
+ pg=(h,t,c,co)=>F.push({type:'Feature',properties:{h,t,c},geometry:{type:'Polygon',coordinates:co}}),
+ tree=(x,y)=>{const r=hs(x,y),h=4+r*6;pg(0,h*.5,'#4a3322',ring(x,y,.22));pg(h*.45,h+2,GR[(r*97|0)%5],ring(x,y,1.5+r*1.6));if(r>.5)pg(h*.8,h+4,GR[(r*53|0)%5],ring(x,y,.9+r))},
+ lamp=(x,y)=>{pg(0,7,'#b8bcc4',ring(x,y,.12));pg(6.8,7.6,'#ffd98a',ring(x,y,.5))};
+ let n=0;
+ try{for(const f of map.querySourceFeatures('omt',{sourceLayer:'transportation'})){const c=f.properties.class;if(!['primary','secondary','tertiary','minor','trunk','service'].includes(c))continue;
+  const g=f.geometry,ls=g.type==='LineString'?[g.coordinates]:g.type==='MultiLineString'?g.coordinates:[];
+  for(const l of ls)for(let i=1;i<l.length;i++){const a=l[i-1],b=l[i],dx=(b[0]-a[0])*88300,dy=(b[1]-a[1])*111320,L=Math.hypot(dx,dy);if(L<1||!nr(a[0],a[1]))continue;
+   const ux=-dy/L,uy=dx/L,off=c==='service'?4:c==='minor'?6:9,st=c==='service'?18:13;
+   for(let d=hs(a[0],a[1])*st;d<L&&n<3500;d+=st){const x=a[0]+dx*d/L/88300,y=a[1]+dy*d/L/111320;
+    for(const s of[-1,1]){tree(x+ux*off*s/88300,y+uy*off*s/111320);n++}
+    if(c!=='service'&&((d/st|0)%2===0))lamp(x+ux*(off-2)/88300,y+uy*(off-2)/111320)}}}}catch(e){}
+ try{let m=0;for(const[sl,ok]of[['landcover',c=>c==='wood'],['park',()=>true]])for(const f of map.querySourceFeatures('omt',{sourceLayer:sl})){if(!ok(f.properties.class)||m>1800)continue;
+  const g=f.geometry,ps=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
+  for(const p of ps){const r=p[0];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const q of r){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}
+   x0=Math.max(x0,me.x-.0055);x1=Math.min(x1,me.x+.0055);y0=Math.max(y0,me.y-.0045);y1=Math.min(y1,me.y+.0045);
+   for(let x=x0;x<x1;x+=9/88300)for(let y=y0;y<y1&&m<1800;y+=9/111320){const xx=x+(hs(x,y)-.5)*5/88300,yy=y+(hs(y,x)-.5)*5/111320;if(inRing(xx,yy,r)){tree(xx,yy);m++}}}}}catch(e){}
+ try{map.getSource('trees').setData({type:'FeatureCollection',features:F})}catch(e){}}
+setInterval(trees,1200);
+
 </script></body></html>
