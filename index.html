@@ -3,7 +3,7 @@
 <title>서울 드론 아레나</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.0.0/dist/maplibre-gl.css">
 <style>
-*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0b1118;font-family:system-ui,"Malgun Gothic",sans-serif;color:#fff;user-select:none}
+html,body{touch-action:none}*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0b1118;font-family:system-ui,"Malgun Gothic",sans-serif;color:#fff;user-select:none}
 #map{position:fixed;inset:0}
 .p{position:fixed;z-index:5;background:rgba(10,16,24,.72);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:10px 14px}
 button{font:inherit;color:#fff;background:#1f6feb;border:1px solid #6aa5ff;border-radius:12px;padding:12px 22px;font-weight:700;cursor:pointer}
@@ -35,10 +35,13 @@ button.g{background:#2f8f4e;border-color:#8fe0a5}button.d{background:#444;border
 #cross{position:absolute;left:50%;top:40%;width:34px;height:34px;margin:-17px;border:2px solid rgba(255,255,255,.8);border-radius:50%}
 #cross.lock{border-color:#ff4d4d;box-shadow:0 0 14px #f33}
 #msg{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:26px;font-weight:900;text-shadow:0 2px 12px #000;text-align:center}
-#my{position:absolute;left:50%;bottom:4%;width:230px;transform:translateX(-50%)}
+#my{position:absolute;left:50%;bottom:4%;width:300px;max-width:60vw;transform:translateX(-50%)}
 #tip{position:absolute;left:14px;bottom:14px;font-size:12px;opacity:.8;line-height:1.6}
 #st{position:absolute;right:14px;bottom:14px;font-size:13px;text-align:right}
 .op{width:90px;pointer-events:none}.op small{display:block;text-align:center;font-weight:800;text-shadow:0 1px 4px #000;color:#ff8080}
+.pad{position:absolute;bottom:42px;display:none;grid-template-columns:repeat(3,54px);gap:5px;pointer-events:auto}.pad button{height:54px;padding:0;background:#0b1512bb;border-color:#5d8278;touch-action:none}
+#PL{left:10px}#PR{right:10px}#fireB{position:absolute;right:14px;bottom:170px;width:84px;height:84px;border-radius:50%;font-size:34px;padding:0;background:#c2410c;border-color:#ffb27a;display:none;pointer-events:auto;touch-action:none}
+@media (pointer:coarse){.pad{display:grid}#fireB{display:block}#tip{display:none}}
 </style></head><body>
 <div id="map"></div><canvas id="fw"></canvas>
 <div class="p" id="coin">🪙 <span id="cv">0</span></div>
@@ -54,9 +57,10 @@ button.g{background:#2f8f4e;border-color:#8fe0a5}button.d{background:#444;border
 <div id="hud"><div class="hb" style="left:14px;top:62px"><b>나</b><div><i id="mh" style="background:#3ddc84"></i></div></div>
 <div class="hb" id="ohb" style="right:14px"><b id="on">상대</b><div><i id="oh" style="background:#ff5252"></i></div></div>
 <svg style="position:absolute;inset:0;width:100%;height:100%"><line id="ln" stroke="#7df9ff" stroke-width="2" stroke-dasharray="7 6" opacity=".85"/></svg><div id="cross"></div><div id="msg"></div><div id="my"></div>
-<button class="d" id="exitF" style="position:absolute;right:14px;top:62px;pointer-events:auto;display:none">홈으로</button><div id="tip">W/S 전후 · A/D 좌우 · Space 상승 · Shift 하강<br>Q/E 또는 ←/→ 회전 · F 또는 클릭 발사</div>
+<div class="pad" id="PL"><button data-k="KeyQ">↺</button><button data-k="Space">상승</button><button data-k="KeyE">↻</button><button data-k="KeyR">캠↑</button><button data-k="ShiftLeft">하강</button><button data-k="KeyF">캠↓</button></div><div class="pad" id="PR"><span></span><button data-k="KeyW">▲</button><span></span><button data-k="KeyJ">◀</button><button data-k="KeyS">▼</button><button data-k="KeyK">▶</button></div><button id="fireB">🔥</button><button class="d" id="exitF" style="position:absolute;right:14px;top:62px;pointer-events:auto;display:none">홈으로</button><div id="tip">W/S 전후 · J/K 좌우 · Space 상승 · Shift 하강<br>Q/E 회전 · R/F 카메라 · 마우스로 조준 · 클릭(또는 L) 발사</div>
 <div id="st"><span id="rl">방 </span><b id="rn"></b><br><span id="kw" style="display:none">격추 <b id="kl">0</b><br></span>고도 <b id="alt">0</b>m · 속도 <b id="spd">0</b>km/h</div></div>
 
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.0.0/dist/maplibre-gl.js"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -71,7 +75,7 @@ const DRONES=[
 let S={coins:2000,own:[0],eq:0};
 try{Object.assign(S,JSON.parse(localStorage.getItem('sda')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('sda',JSON.stringify(S))}catch(e){}$('cv').textContent=S.coins.toLocaleString()};
-function svg(i){const d=DRONES[i],A=[[35,38],[165,38],[48,90],[152,90]];
+function svgOld(i){const d=DRONES[i],A=[[35,38],[165,38],[48,90],[152,90]];
  return `<svg viewBox="0 0 200 130" style="width:100%;overflow:visible">${i>=4?'<ellipse cx="100" cy="64" rx="95" ry="40" fill="#ffb300" opacity=".18"/>':''}
  ${A.map(([x,y])=>`<line x1="100" y1="64" x2="${x}" y2="${y}" stroke="${d.c}" stroke-width="${6+i}" stroke-linecap="round"/><rect x="${x-5}" y="${y-2}" width="10" height="12" rx="3" fill="#222"/><ellipse class="rot" cx="${x}" cy="${y-4}" rx="${i>=3?34:28}" ry="7" fill="${d.a}" opacity=".45"/>${i>=2?`<ellipse cx="${x}" cy="${y-4}" rx="${i>=3?36:30}" ry="8" fill="none" stroke="${d.a}" stroke-width="1.5"/>`:''}`).join('')}
  ${i>=3?`<polygon points="100,40 150,70 100,92 50,70" fill="${d.c}" stroke="${d.a}" stroke-width="2"/>`:''}
@@ -101,7 +105,7 @@ map.on('load',()=>{try{map.setTerrain({source:'dem',exaggeration:1.1})}catch(e){
 map.on('error',e=>{if(!map.loaded())console.warn(e.error&&e.error.message)});
 /* ---------- 홈 ---------- */
 let mode='home';
-function renderHome(){$('hd').innerHTML=svg(S.eq);$('dn').textContent=DRONES[S.eq].n;save()}
+function renderHome(){mountSkin('hd');$('dn').textContent=DRONES[S.eq].n;save()}
 let hb=0;(function spin(){if(mode==='home'){hb=(hb+.04)%360;map.jumpTo({bearing:hb,center:HOME,zoom:15.7,pitch:64})}requestAnimationFrame(spin)})();
 function renderShop(){$('cards').innerHTML=DRONES.map((d,i)=>{const own=S.own.includes(i),on=S.eq===i,bar=(v,m)=>`<div class="st">${v}<i style="width:${v/m*100}%"></i></div>`;
  return `<div class="c ${on?'on':''}">${svg(i)}<h3>${d.n}</h3>속도${bar(d.spd,90)}체력${bar(d.hp,320)}공격${bar(d.dmg,24)}연사${bar(d.rate,6)}
@@ -125,7 +129,7 @@ function say(t,ms){$('msg').textContent=t;if(ms)setTimeout(()=>{if($('msg').text
 $('rgo').onclick=()=>{room=$('rin').value.trim();if(!room){$('rin').focus();return}
  free=false;AIclear();$('ohb').style.display='';$('kw').style.display='none';$('rl').textContent='방 ';$('exitF').style.display='none';$('room').style.display='none';mode='wait';$('home').style.display='none';$('hud').style.display='block';$('rn').textContent=room;
  const d=DRONES[S.eq];me={x:CENTER[0],y:CENTER[1]+.0018,z:160,yaw:180,vx:0,vy:0,vz:0,hp:d.hp,max:d.hp,skin:S.eq};peer=null;over=false;fight=false;
- $('my').innerHTML=svg(S.eq);say('상대를 기다리는 중… (방 '+room+')');
+ mountSkin('my');say('상대를 기다리는 중… (방 '+room+')');
  map.jumpTo({center:[me.x,me.y],zoom:17.3,pitch:68,bearing:me.yaw});
  Net.join(room,onNet);loopStart()};
 function spawn(){const a=Net.id<peer;me.x=CENTER[0];me.y=CENTER[1]+(a?.0018:-.0018);me.yaw=a?180:0;me.z=160;me.hp=me.max;
@@ -142,33 +146,33 @@ function flash(){document.body.animate([{boxShadow:'inset 0 0 160px #f00'},{boxS
 function finish(win){if(over)return;over=true;fight=false;const g=win?600:150;S.coins+=g;save();
  $('rt').textContent=win?'🏆 승리!':'💥 패배';$('rt').style.color=win?'#ffd24a':'#ff6b6b';$('rs').textContent='🪙 +'+g+' 코인';$('res').style.display='flex'}
 $('rh').onclick=()=>{$('res').style.display='none';$('hud').style.display='none';$('home').style.display='block';if(opMk){opMk.remove();opMk=null}Net.leave();mode='home';$('msg').textContent='';renderHome()};
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.code]=1;if(e.code==='KeyF')firing=1;if(e.code==='Space')e.preventDefault()});
-addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='KeyF')firing=0});
-addEventListener('mousedown',e=>{if(mode==='wait'&&e.target.tagName!=='BUTTON')firing=1});addEventListener('mouseup',()=>firing=0);
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.code]=1;if(e.code==='KeyL')firing=1;if(e.code==='Space')e.preventDefault()});
+addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='KeyL')firing=0});
+
 function shoot(t){const d=DRONES[me.skin];if(t-lastShot<1000/d.rate)return;lastShot=t;
  $('cross').animate([{transform:'scale(1.5)'},{transform:'scale(1)'}],120);
  $('ln').animate([{strokeWidth:7,opacity:1},{strokeWidth:2,opacity:.85}],120);
- const lx=ml(me.y),a0=me.yaw*Math.PI/180,T=free?AI.filter(q=>q.s==='fly'):(op&&fight?[op]:[]);let best=null,bd=1e9;
- for(const o of T){const dx=(o.x-me.x)*lx,dy=(o.y-me.y)*M,dz=o.z-me.z,hd=Math.hypot(dx,dy),dist=Math.hypot(hd,dz),ang=Math.acos(Math.min(1,(dx*Math.sin(a0)+dy*Math.cos(a0))/(hd||1)))*57.3,el=Math.abs(Math.atan2(dz,hd))*57.3;
-  if(dist<380&&ang<5+30/(1+dist/40)&&el<16&&dist<bd){bd=dist;best=o}}
+ const lx=ml(me.y),a0=(me.yaw+aimYo())*Math.PI/180,T=free?AI.filter(q=>q.s==='fly'):(op&&fight?[op]:[]);let best=null,bd=1e9;
+ for(const o of T){const dx=(o.x-me.x)*lx,dy=(o.y-me.y)*M,dz=o.z-me.z,hd=Math.hypot(dx,dy),dist=Math.hypot(hd,dz),ang=Math.acos(Math.min(1,(dx*Math.sin(a0)+dy*Math.cos(a0))/(hd||1)))*57.3,el=Math.abs(Math.atan2(dz,hd)*57.3-aimPo());
+  if(dist<380&&ang<5+30/(1+dist/40)&&el<6+20/(1+dist/40)&&dist<bd){bd=dist;best=o}}
  if(best){if(free)hurt(best,d.dmg);else Net.send({t:'hit',dmg:d.dmg});say('HIT!',150)}}
 let note=0,lt=0,running=false;
 function roof(x,y,z){const p=map.project([x,y]);let h=0;for(const f of map.queryRenderedFeatures(p,{layers:['bld','ns','stage']}))h=Math.max(h,f.properties.render_height||0);return h}
 function loopStart(){if(running)return;running=true;requestAnimationFrame(loop)}
 function loop(t){if(mode==='home'){running=false;return}const dt=Math.min(.05,(t-lt)/1000||.016);lt=t;const d=DRONES[me.skin];
  if(!over){ if(keys.KeyQ||keys.ArrowLeft)me.yaw-=110*dt;if(keys.KeyE||keys.ArrowRight)me.yaw+=110*dt;
- const a=me.yaw*Math.PI/180,f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0),u=(keys.Space?1:0)-(keys.ShiftLeft||keys.ShiftRight?1:0),k=Math.min(1,dt*3.5),sp=fight||mode==='wait'?d.spd:0;
+ const a=me.yaw*Math.PI/180,f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD||keys.KeyK?1:0)-(keys.KeyA||keys.KeyJ?1:0),u=(keys.Space?1:0)-(keys.ShiftLeft||keys.ShiftRight?1:0),k=Math.min(1,dt*3.5),sp=fight||mode==='wait'?d.spd:0;
  me.vx+=((f*Math.sin(a)+s*Math.cos(a))*sp-me.vx)*k;me.vy+=((f*Math.cos(a)-s*Math.sin(a))*sp-me.vy)*k;me.vz+=(u*sp*.6-me.vz)*k;
  let nx=me.x+me.vx*dt/ml(me.y),ny=me.y+me.vy*dt/M,nz=Math.max(3,Math.min(600,me.z+me.vz*dt));
  const h=roof(nx,ny);if(h&&nz<h+3){if(me.z>=h+3)nz=h+3,me.vz=0;else{nx=me.x;ny=me.y;me.vx=me.vy=0;if(t>note){say('건물이에요! Space로 올라가세요',900);note=t+1200}}}
  me.x=Math.min(127.03,Math.max(126.93,nx));me.y=Math.min(37.60,Math.max(37.53,ny));me.z=nz;
  if(firing)shoot(t);
  if(t-lastSend>66&&peer){lastSend=t;Net.send({t:'state',x:me.x,y:me.y,z:me.z,yaw:me.yaw,skin:me.skin,hp:me.hp})}}
- map.jumpTo({center:[me.x,me.y],bearing:me.yaw,pitch:68,zoom:Math.max(14.5,18.4-Math.log2(1+me.z/18))});
+ camP=Math.min(84,Math.max(15,camP+((keys.KeyR?1:0)-(keys.KeyF?1:0))*35*dt));map.jumpTo({center:[me.x,me.y],bearing:me.yaw,pitch:camP,zoom:Math.max(14.5,18.4-Math.log2(1+me.z/18))});
  if(op&&opMk){const e=opMk.getElement();e.firstChild.style.transform='';e.style.marginTop=-(op.z*.55)+'px';e.firstChild.style.width=Math.max(60,120-Math.hypot((op.x-me.x)*ml(me.y),(op.y-me.y)*M,op.z-me.z)/8)+'px'}
  if(free)aiTick(dt);aim();$('mh').style.width=Math.max(0,me.hp/me.max*100)+'%';$('alt').textContent=Math.round(me.z);$('spd').textContent=Math.round(Math.hypot(me.vx,me.vy,me.vz)*3.6);
- $('my').style.transform=`translateX(-50%) rotate(${(me.vx*Math.cos(me.yaw*Math.PI/180)-me.vy*Math.sin(me.yaw*Math.PI/180))/d.spd*10}deg)`;
- if(op&&fight){const dx=(op.x-me.x)*ml(me.y),dy=(op.y-me.y)*M,hd=Math.hypot(dx,dy),a=me.yaw*Math.PI/180;$('cross').classList.toggle('lock',Math.acos(Math.min(1,(dx*Math.sin(a)+dy*Math.cos(a))/(hd||1)))*57.3<8&&hd<380)}
+
+ if(op&&fight){const dx=(op.x-me.x)*ml(me.y),dy=(op.y-me.y)*M,hd=Math.hypot(dx,dy),a=(me.yaw+aimYo())*Math.PI/180;$('cross').classList.toggle('lock',Math.acos(Math.min(1,(dx*Math.sin(a)+dy*Math.cos(a))/(hd||1)))*57.3<8&&hd<380)}
  requestAnimationFrame(loop)}
 /* ---------- 남산 콘서트 무대(오리지널 실루엣) + 타워 네온 ---------- */
 map.on('load',()=>{const el=document.createElement('div');el.className='sg';
@@ -197,7 +201,7 @@ function spawnAI(){if(!free)return;const sk=Math.random()*5|0,a={x:me.x+(Math.ra
 function hurt(a,dm){a.hp-=dm;a.el.animate([{filter:'brightness(4)'},{filter:'none'}],140);if(a.hp<=0&&a.s==='fly'){a.s='fall';a.vz=0;a.fd=(Math.random()-.5)*.00004;say('격추!',500)}}
 function boom(a){const q=scr(a.x,a.y,2),R=45*q.ppm;for(let i=0;i<70;i++){const g=i/70*6.283,sp=R*(.3+Math.random());FP.push({x:q.x,y:q.y,vx:Math.cos(g)*sp,vy:Math.sin(g)*sp-R*.4,l:1,h:10+Math.random()*45,g:R*.8})}
  a.mk.remove();AI.splice(AI.indexOf(a),1);kills++;S.coins+=50;save();$('kl').textContent=kills;setTimeout(spawnAI,2000)}
-function aiTick(dt){const lx=ml(me.y),a0=me.yaw*Math.PI/180;let lock=false;
+function aiTick(dt){const lx=ml(me.y),a0=(me.yaw+aimYo())*Math.PI/180;let lock=false;
  for(const a of AI.slice()){
   if(a.s==='fly'){const dx=(a.tx-a.x)*lx,dy=(a.ty-a.y)*M,d=Math.hypot(dx,dy);if(d<30)wp(a);else{a.x+=dx/d*a.sp*dt/lx;a.y+=dy/d*a.sp*dt/M}a.z+=(a.tz-a.z)*dt*.4}
   else{a.vz-=45*dt;a.z+=a.vz*dt;a.x+=a.fd*dt;a.rot+=dt*420;a.el.lastChild.style.transform='rotate('+a.rot+'deg)';
@@ -206,14 +210,64 @@ function aiTick(dt){const lx=ml(me.y),a0=me.yaw*Math.PI/180;let lock=false;
   a.mk.setLngLat([a.x,a.y]);
   const ex=(a.x-me.x)*lx,ey=(a.y-me.y)*M,dz=a.z-me.z,hd=Math.hypot(ex,ey),dist=Math.hypot(hd,dz);
   a.el.style.marginTop=-(a.z*.55)+'px';a.el.style.width=Math.max(46,130-dist/6)+'px';
-  if(a.s==='fly'&&dist<380&&Math.acos(Math.min(1,(ex*Math.sin(a0)+ey*Math.cos(a0))/(hd||1)))*57.3<8&&Math.abs(Math.atan2(dz,hd))*57.3<16)lock=true}
+  if(a.s==='fly'&&dist<380&&Math.acos(Math.min(1,(ex*Math.sin(a0)+ey*Math.cos(a0))/(hd||1)))*57.3<8&&Math.abs(Math.atan2(dz,hd)*57.3-aimPo())<7)lock=true}
  $('cross').classList.toggle('lock',lock)}
-function aim(){const r=$('my').getBoundingClientRect(),c=$('cross').getBoundingClientRect(),l=$('ln');
+function aim(){$('cross').style.left=AIM.x+'px';$('cross').style.top=AIM.y+'px';document.body.style.cursor='none';const r=$('my').getBoundingClientRect(),c=$('cross').getBoundingClientRect(),l=$('ln');
  l.setAttribute('x1',r.left+r.width/2);l.setAttribute('y1',r.top+22);l.setAttribute('x2',c.left+c.width/2);l.setAttribute('y2',c.top+c.height/2);l.setAttribute('stroke',$('cross').classList.contains('lock')?'#ff4d4d':'#7df9ff')}
 $('bFree').onclick=()=>{free=true;kills=0;$('kl').textContent=0;$('ohb').style.display='none';$('kw').style.display='';$('rl').textContent='🛩️ 자유 비행';$('rn').textContent='';$('exitF').style.display='';
  mode='wait';over=false;fight=true;op=null;peer=null;$('home').style.display='none';$('hud').style.display='block';$('msg').textContent='';
- const d=DRONES[S.eq];me={x:126.9850,y:37.5535,z:120,yaw:0,vx:0,vy:0,vz:0,hp:d.hp,max:d.hp,skin:S.eq};$('my').innerHTML=svg(S.eq);
+ const d=DRONES[S.eq];me={x:126.9850,y:37.5535,z:120,yaw:0,vx:0,vy:0,vz:0,hp:d.hp,max:d.hp,skin:S.eq};mountSkin('my');
  map.jumpTo({center:[me.x,me.y],zoom:17.3,pitch:68,bearing:0});for(let i=0;i<14;i++)spawnAI();say('적 드론을 격추하세요! (격추당 🪙50)',2500);loopStart()};
 $('exitF').onclick=()=>{free=false;AIclear();$('hud').style.display='none';$('home').style.display='block';mode='home';$('msg').textContent='';$('cross').classList.remove('lock');renderHome()};
+/* ---------- 마우스 조준 / 모바일 버튼 ---------- */
+let AIM={x:innerWidth/2,y:innerHeight*.4},camP=68;
+const aimYo=()=>(AIM.x/innerWidth-.5)*60,aimPo=()=>(innerHeight*.4-AIM.y)/innerHeight*70;
+addEventListener('pointermove',e=>{if(mode!=='home'&&!e.target.closest('button')){AIM.x=e.clientX;AIM.y=e.clientY}});
+addEventListener('pointerdown',e=>{if(mode==='home'||e.target.closest('button'))return;AIM.x=e.clientX;AIM.y=e.clientY;if(e.pointerType==='mouse')firing=1});
+addEventListener('pointerup',e=>{if(e.pointerType==='mouse')firing=0});
+document.querySelectorAll('.pad button').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[b.dataset.k]=1};b.onpointerup=b.onpointercancel=()=>keys[b.dataset.k]=0});
+$('fireB').onpointerdown=e=>{$('fireB').setPointerCapture(e.pointerId);firing=1};$('fireB').onpointerup=$('fireB').onpointercancel=()=>firing=0;
+for(const id of['bFree','rgo'])$(id).addEventListener('click',()=>{AIM.x=innerWidth/2;AIM.y=innerHeight*.4;camP=68});
+/* ---------- 3D 드론 스킨 (원본 파일의 쿼드·로켓·스텔스 제트) ---------- */
+const SKC=document.createElement('canvas'),THUMB=[];let pickSkin=()=>{};
+function svg(i){return THUMB[i]?'<img src="'+THUMB[i]+'" style="width:100%;display:block">':svgOld(i)}
+function mountSkin(id){const h=id==='hd';document.body.style.cursor=h?'':'none';if(window.THREE){$(id).innerHTML='';$(id).appendChild(SKC);pickSkin(S.eq)}else $(id).innerHTML=svgOld(S.eq)}
+if(window.THREE){const T=THREE,R=new T.WebGLRenderer({canvas:SKC,alpha:true,antialias:true});R.setSize(520,364,false);SKC.style.cssText='width:100%;height:auto;display:block';
+const sc=new T.Scene,ca=new T.PerspectiveCamera(32,1/.7,.1,50);ca.position.set(0,2.5,6.6);ca.lookAt(0,0,0);
+sc.add(new T.HemisphereLight(0xffffff,0x556066,2.4));const dl=new T.DirectionalLight(0xffffff,2.5);dl.position.set(3,6,4);sc.add(dl);
+const mt=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.45,metalness:.3,...o});
+const add=(p,g,m,x=0,y=0,z=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
+const cyl=(a,b,h)=>new T.CylinderGeometry(a,b,h,28),box=(x,y,z)=>new T.BoxGeometry(x,y,z);
+const prop=(g,props,x,y,z,len,m,n)=>{const q=new T.Group;q.position.set(x,y,z);for(let i=0;i<n;i++){const b=add(q,box(len,.025,len*.16),m);b.rotation.y=i*Math.PI/n}g.add(q);props.push(q)};
+function quad(c,ac){const g=new T.Group,P=[],k=mt(c),red=mt(ac);
+ add(g,box(.8,.22,1.3),k);const d=add(g,new T.SphereGeometry(.4,32,16),mt(0xe4e6e8,{roughness:.15}),0,.11,-.1);d.scale.set(.8,.35,1.25);
+ for(const x of[-1,1])for(const z of[-1,1]){const px=x*.95,pz=z*.95,a=add(g,box(1.35,.09,.1),k,px/2,0,pz/2);a.rotation.y=-Math.atan2(pz,px);
+  add(g,cyl(.09,.09,.4),mt(0xbbbbbb),px,-.02,pz);const r=add(g,new T.TorusGeometry(.78,.06,8,48),k,px,.14,pz);r.rotation.x=Math.PI/2;
+  for(let i=0;i<3;i++){const s=add(g,box(.78,.04,.05),k,px+Math.cos(i*2.09)*.39,-.02,pz+Math.sin(i*2.09)*.39);s.rotation.y=-i*2.09}
+  prop(g,P,px,.25,pz,1.25,z>0?red:k,1)}
+ g.scale.setScalar(.82);return[g,P]}
+function rocket(c,ac){const g=new T.Group,P=[],s=mt(c,{roughness:.8,metalness:.15}),gl=mt(ac,{transparent:true,opacity:.7}),n=mt(0x1b1c1f,{metalness:.8,roughness:.2});
+ const pts=[[0,-1.25],[.22,-1.1],[.4,-.6],[.45,.2],[.45,1.1],[.4,1.45],[.25,1.7],[0,1.8]].map(p=>new T.Vector2(...p));add(g,new T.LatheGeometry(pts,40),s);
+ for(let i=0;i<4;i++){const h=new T.Group;h.rotation.y=i*Math.PI/2+Math.PI/4;g.add(h);
+  add(h,box(.7,.75,.1),s,.65,-.35,0);add(h,cyl(.19,.01,1.55),s,1.08,-.88,0);add(h,cyl(.19,.19,.18),mt(ac),1.08,-.02,0);add(h,cyl(.015,.19,.48),n,1.08,.32,0);
+  prop(h,P,1.08,.1,0,1.35,gl,2)}
+ g.scale.setScalar(.78);return[g,P]}
+function jet(c,ac){const g=new T.Group,P=[],k=mt(c,{roughness:.65}),b=mt(ac,{transparent:true,opacity:.85});
+ const f=add(g,new T.CapsuleGeometry(.36,2.5,8,28),k);f.rotation.x=Math.PI/2;
+ for(const z of[-.65,.75])for(const x of[-1,1]){const w=add(g,box(1.3,.09,z>0?.6:.42),k,x*.8,0,z);w.rotation.y=-x*.2;
+  const pod=add(g,new T.CapsuleGeometry(.24,.35,6,20),k,x*1.5,.08,z);
+  add(g,cyl(.22,.22,.28),mt(0x0c0c0d),x*1.5,-.3,z);prop(g,P,x*1.5,-.48,z,1.5,b,1)}
+ add(g,box(.07,.6,.5),k,0,.55,1.45);add(g,box(1.05,.07,.45),k,0,0,1.5);
+ g.scale.setScalar(.78);return[g,P]}
+const B=[quad,quad,rocket,jet,jet],rig=new T.Group,mdl=[];sc.add(rig);let cur=0;
+const getM=i=>{if(!mdl[i]){const d=DRONES[i];mdl[i]=B[i](d.c,d.a);mdl[i][0].visible=false;rig.add(mdl[i][0])}return mdl[i]};
+pickSkin=i=>{cur=i;getM(i);mdl.forEach((m,j)=>m&&(m[0].visible=j==i))};
+const TR=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});TR.setSize(260,182);rig.rotation.set(.22,.5,0);
+DRONES.forEach((_,i)=>{pickSkin(i);TR.render(sc,ca);THUMB[i]=TR.domElement.toDataURL()});TR.dispose();rig.rotation.set(0,0,0);pickSkin(S.eq);
+const cl=v=>Math.max(-1,Math.min(1,v));
+(function f(t){if(mode!=='home'&&me){const a=me.yaw*Math.PI/180,sp=DRONES[me.skin].spd,fw=(me.vx*Math.sin(a)+me.vy*Math.cos(a))/sp,sd=(me.vx*Math.cos(a)-me.vy*Math.sin(a))/sp;
+  rig.rotation.set(-cl(fw)*.38,0,-cl(sd)*.38);rig.position.y=Math.sin(t/500)*.06+cl(me.vz/35)*.2}
+ else{rig.rotation.set(.18,t/2500,0);rig.position.y=Math.sin(t/500)*.06}
+ mdl[cur][1].forEach((p,i)=>p.rotation.y=t*.035*(i%2?1:-1));R.render(sc,ca);requestAnimationFrame(f)})(0)}
 renderHome();
 </script></body></html>
