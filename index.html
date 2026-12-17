@@ -1,107 +1,157 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>서울 드론</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>서울 드론 아레나</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.0.0/dist/maplibre-gl.css">
 <style>
-html,body,#map{height:100%;margin:0;overflow:hidden;background:#a9c8e0}
-body{font:14px system-ui,"Apple SD Gothic Neo",sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
-.p{position:fixed;z-index:2;background:#0b1512cc;border-radius:10px;padding:10px}
-#hud{left:10px;top:10px;font-variant-numeric:tabular-nums;line-height:1.7}
-#hud b{font-size:20px}
-#menu{right:10px;top:10px;display:grid;gap:6px}
-select,button{font:inherit;color:#fff;background:#1d332d;border:1px solid #5d8278;border-radius:8px;padding:8px}
-#help{left:50%;bottom:28px;transform:translateX(-50%);font-size:12px;white-space:nowrap}
-#msg{left:50%;top:40%;transform:translate(-50%,-50%);text-align:center}
-#cross{position:fixed;z-index:1;left:50%;top:50%;width:26px;height:26px;margin:-14px;border:1px solid #fff9;border-radius:50%;pointer-events:none}
-.pad{position:fixed;z-index:2;bottom:42px;display:none;grid-template-columns:repeat(3,54px);gap:5px}
-.pad button{height:54px;padding:0;background:#0b1512bb;touch-action:none}
-#L{left:10px}#R{right:10px}
-@media (pointer:coarse){.pad{display:grid}#help{display:none}}
-</style>
-<div id="map"></div><div id="cross"></div>
-<div class="p" id="hud">고도 <b id="alt"></b> m<br>속도 <b id="spd"></b> km/h<br>카메라 <span id="til"></span>°</div>
-<div class="p" id="menu"><select id="go"></select><button id="fast">속도: 보통</button></div>
-<div class="p" id="help">WASD 이동 · Q E 회전 · Space 상승 · Shift 하강 · R F 카메라 위/아래</div>
-<div class="p" id="msg">서울 불러오는 중…</div>
-<div class="pad" id="L"><button data-k="KeyQ">↺</button><button data-k="Space">상승</button><button data-k="KeyE">↻</button><button data-k="KeyR">캠↑</button><button data-k="ShiftLeft">하강</button><button data-k="KeyF">캠↓</button></div>
-<div class="pad" id="R"><span></span><button data-k="KeyW">▲</button><span></span><button data-k="KeyA">◀</button><button data-k="KeyS">▼</button><button data-k="KeyD">▶</button></div>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0b1118;font-family:system-ui,"Malgun Gothic",sans-serif;color:#fff;user-select:none}
+#map{position:fixed;inset:0}
+.p{position:fixed;z-index:5;background:rgba(10,16,24,.72);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:10px 14px}
+button{font:inherit;color:#fff;background:#1f6feb;border:1px solid #6aa5ff;border-radius:12px;padding:12px 22px;font-weight:700;cursor:pointer}
+button:hover{filter:brightness(1.15)}button:disabled{background:#333;border-color:#555;cursor:default;filter:none}
+button.g{background:#2f8f4e;border-color:#8fe0a5}button.d{background:#444;border-color:#777}
+#coin{left:14px;top:14px;font-weight:800;font-size:18px}
+#home{position:fixed;inset:0;z-index:4;pointer-events:none}
+#hd{position:absolute;left:50%;top:50%;width:min(460px,80vw);transform:translate(-50%,-62%);animation:bob 3s ease-in-out infinite;filter:drop-shadow(0 40px 25px rgba(0,0,0,.5))}
+@keyframes bob{50%{transform:translate(-50%,-68%)}}
+#title{position:absolute;left:0;right:0;top:7%;text-align:center;font-size:clamp(28px,5vw,54px);font-weight:900;letter-spacing:4px;text-shadow:0 4px 20px #000}
+#dn{position:absolute;left:0;right:0;top:calc(50% + 120px);text-align:center;font-size:20px;font-weight:800;text-shadow:0 2px 10px #000}
+#bar{position:absolute;left:0;right:0;bottom:5%;display:flex;gap:16px;justify-content:center;pointer-events:auto}
+#bar button{font-size:20px;padding:16px 34px}
+.rot{transform-box:fill-box;transform-origin:center;animation:sp .09s linear infinite}@keyframes sp{50%{transform:scale(.72,1)}}
+#shop,#room,#res{position:fixed;inset:0;z-index:20;background:rgba(5,9,14,.86);display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px}
+#cards{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;max-width:1100px;padding:0 14px;overflow:auto;max-height:70vh}
+.c{width:190px;background:#141d29;border:1px solid #2c3b50;border-radius:14px;padding:12px;text-align:center}
+.c.on{border-color:#8fe0a5}.c h3{margin:6px 0}.st{font-size:12px;text-align:left;margin:3px 0}.st i{display:block;height:5px;background:#2a8cff;border-radius:3px}
+.pr{font-weight:800;color:#ffd24a;margin:8px 0}
+#room input{font-size:32px;width:240px;text-align:center;padding:12px;border-radius:12px;border:2px solid #6aa5ff;background:#0e1620;color:#fff;letter-spacing:6px}
+#hud{position:fixed;inset:0;z-index:3;display:none;pointer-events:none}
+.hb{position:absolute;top:14px;width:min(300px,38vw)}.hb b{font-size:13px}.hb div{height:12px;background:#222;border-radius:6px;overflow:hidden;margin-top:4px}.hb i{display:block;height:100%;transition:width .15s}
+#cross{position:absolute;left:50%;top:40%;width:34px;height:34px;margin:-17px;border:2px solid rgba(255,255,255,.8);border-radius:50%}
+#cross.lock{border-color:#ff4d4d;box-shadow:0 0 14px #f33}
+#msg{position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:26px;font-weight:900;text-shadow:0 2px 12px #000;text-align:center}
+#my{position:absolute;left:50%;bottom:4%;width:230px;transform:translateX(-50%)}
+#tip{position:absolute;left:14px;bottom:14px;font-size:12px;opacity:.8;line-height:1.6}
+#st{position:absolute;right:14px;bottom:14px;font-size:13px;text-align:right}
+.op{width:90px;pointer-events:none}.op small{display:block;text-align:center;font-weight:800;text-shadow:0 1px 4px #000;color:#ff8080}
+</style></head><body>
+<div id="map"></div>
+<div class="p" id="coin">🪙 <span id="cv">0</span></div>
+
+<div id="home"><div id="title">SEOUL DRONE ARENA</div><div id="hd"></div><div id="dn"></div>
+<div id="bar"><button class="g" id="bShop">🛒 상점</button><button id="bFight">⚔️ 1대1 대전</button></div></div>
+
+<div id="shop"><h2 style="margin:0">🛒 드론 상점</h2><div id="cards"></div><button class="d" id="sx">닫기</button></div>
+<div id="room"><h2 style="margin:0">방 번호 입력</h2><input id="rin" maxlength="8" placeholder="1234"><div style="opacity:.8">같은 방 번호를 입력한 두 명이 서울 한복판에서 대결해요</div>
+<div style="display:flex;gap:10px"><button id="rgo">입장</button><button class="d" id="rx">취소</button></div></div>
+<div id="res"><h1 id="rt" style="font-size:56px;margin:0"></h1><div id="rs" style="font-size:20px"></div><button id="rh">홈으로</button></div>
+
+<div id="hud"><div class="hb" style="left:14px;top:62px"><b>나</b><div><i id="mh" style="background:#3ddc84"></i></div></div>
+<div class="hb" style="right:14px"><b id="on">상대</b><div><i id="oh" style="background:#ff5252"></i></div></div>
+<div id="cross"></div><div id="msg"></div><div id="my"></div>
+<div id="tip">W/S 전후 · A/D 좌우 · Space 상승 · Shift 하강<br>Q/E 또는 ←/→ 회전 · F 또는 클릭 발사</div>
+<div id="st">방 <b id="rn"></b><br>고도 <b id="alt">0</b>m · 속도 <b id="spd">0</b>km/h</div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.0.0/dist/maplibre-gl.js"></script>
 <script>
-const $=i=>document.getElementById(i);
-if(!window.maplibregl){$('msg').textContent='지도 프로그램을 못 불러왔어요. 인터넷을 확인하고 Chrome이나 Safari에서 열어 주세요.'}else{
-const P=[["롯데월드타워",127.1026,37.5075],["광화문",126.977,37.568],["N서울타워",126.9882,37.545],["강남역",127.0276,37.493],["63빌딩",126.9403,37.514],["명동",126.985,37.558],["홍대입구",126.9245,37.551],["성수동",127.056,37.539]];
-P.forEach((p,i)=>$('go').add(new Option(p[0],i)));
-let d={x:P[0][1],y:P[0][2],z:250,yaw:0,tilt:72,vx:0,vy:0,vz:0},boost=1,near=[],ready=false,t0=performance.now(),tq=0,note=0;
-const m=new maplibregl.Map({container:'map',style:window.STYLE||'https://tiles.openfreemap.org/styles/liberty',center:[d.x,d.y],zoom:15,pitch:70,maxPitch:85,interactive:false});
-const keys=new Set;
-addEventListener('keydown',e=>{if(e.target.tagName=='SELECT')return;keys.add(e.code);if(e.code=='Space')e.preventDefault()});
-addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
-document.querySelectorAll('.pad button').forEach(b=>{b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys.add(b.dataset.k)};b.onpointerup=b.onpointercancel=()=>keys.delete(b.dataset.k)});
-$('go').onchange=e=>{const p=P[e.target.value];Object.assign(d,{x:p[1],y:p[2],z:250,vx:0,vy:0,vz:0});near=[];e.target.blur()};
-$('fast').onclick=e=>{boost=boost==1?3:1;e.target.textContent='속도: '+(boost==1?'보통':'빠름');e.target.blur()};
-const M=111320,kx=()=>M*Math.cos(d.y*Math.PI/180);
-function inRing(x,y,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const [a,b]=r[i],[p,q]=r[j];if((b>y)!=(q>y)&&x<(p-a)*(y-b)/(q-b)+a)c=!c}return c}
-function roof(x,y){let h=0;for(const f of near){const g=f.geometry,ps=g.type=='Polygon'?[g.coordinates]:g.type=='MultiPolygon'?g.coordinates:[];for(const p of ps)if(inRing(x,y,p[0])&&!p.slice(1).some(r=>inRing(x,y,r)))h=Math.max(h,+f.properties.render_height||8)}return h}
-function scan(){const s=window.SRC||'openmaptiles';if(!m.getSource(s))return;near=m.querySourceFeatures(s,{sourceLayer:'building'}).filter(f=>{let c=f.geometry.coordinates;while(Array.isArray(c[0]))c=c[0];return Math.abs(c[0]-d.x)<.006&&Math.abs(c[1]-d.y)<.005})}
-function cam(){const r=d.tilt*Math.PI/180,L=d.z*Math.tan(r),a=d.yaw*Math.PI/180;
- const o=m.calculateCameraOptionsFromTo(new maplibregl.LngLat(d.x,d.y),d.z,new maplibregl.LngLat(d.x+Math.sin(a)*L/kx(),d.y+Math.cos(a)*L/M),0);m.jumpTo(o)}
-function loop(t){const dt=Math.min((t-t0)/1000,.05);t0=t;
- const k=c=>keys.has(c)?1:0,a=d.yaw*Math.PI/180,f=k('KeyW')-k('KeyS'),s=k('KeyD')-k('KeyA'),V=45*boost,e=1-Math.exp(-5*dt);
- d.vx+=((Math.sin(a)*f+Math.cos(a)*s)*V-d.vx)*e;d.vy+=((Math.cos(a)*f-Math.sin(a)*s)*V-d.vy)*e;
- d.vz+=((k('Space')-Math.max(k('ShiftLeft'),k('ShiftRight')))*35*boost-d.vz)*e;
- d.yaw+=(k('KeyE')-k('KeyQ'))*70*dt;d.tilt=Math.min(84,Math.max(15,d.tilt+(k('KeyR')-k('KeyF'))*35*dt));
- if(t>tq){scan();tq=t+400}
- let nx=d.x+d.vx*dt/kx(),ny=d.y+d.vy*dt/M,nz=Math.min(1500,Math.max(15,d.z+d.vz*dt));
- const h=roof(nx,ny);
- if(h&&nz<h+3){if(d.z>=h+3)nz=h+3,d.vz=0;else{nx=d.x;ny=d.y;d.vx=d.vy=0;if(t>note){$('msg').hidden=false;$('msg').textContent='건물이에요! Space로 올라가세요';note=t+1500}}}
- if(note&&t>note){$('msg').hidden=true;note=0}
- d.x=Math.min(127.19,Math.max(126.76,nx));d.y=Math.min(37.70,Math.max(37.43,ny));d.z=nz;
- cam();
- $('alt').textContent=Math.round(d.z);$('spd').textContent=Math.round(Math.hypot(d.vx,d.vy,d.vz)*3.6);$('til').textContent=Math.round(d.tilt);
- window.D=d;requestAnimationFrame(loop)}
-m.on('load',()=>{ready=true;$('msg').hidden=true;requestAnimationFrame(loop)});
-m.on('error',e=>{if(!ready)$('msg').textContent='지도 데이터를 못 불러왔어요. 인터넷을 확인해 주세요. ('+(e.error&&e.error.message||'')+')'});
-}
-</script>
-<canvas id="sk" style="position:fixed;left:50%;bottom:6%;transform:translateX(-50%);z-index:1;pointer-events:none"></canvas>
-<div class="p" id="skins" style="right:10px;top:118px;display:grid;gap:6px"><button data-s="0">1 스피드 쿼드</button><button data-s="1">2 로켓</button><button data-s="2">3 스텔스 제트</button></div>
-<style>#skins button[aria-pressed=true]{background:#2f8f4e;border-color:#8fe0a5}@media (pointer:coarse){#sk{bottom:auto!important;top:28%}#skins{top:auto!important;left:50%;right:auto!important;transform:translateX(-50%);bottom:230px}}</style>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script>
-if(window.THREE){const T=THREE,c=document.getElementById('sk'),S=Math.min(360,innerWidth*.7);
-const R=new T.WebGLRenderer({canvas:c,alpha:true,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(S,S*.7);
-const sc=new T.Scene,ca=new T.PerspectiveCamera(32,1/.7,.1,50);ca.position.set(0,2.5,6.6);ca.lookAt(0,0,0);
-sc.add(new T.HemisphereLight(0xffffff,0x556066,2.4));const dl=new T.DirectionalLight(0xffffff,2.5);dl.position.set(3,6,4);sc.add(dl);
-const mt=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.45,metalness:.3,...o});
-const add=(p,g,m,x=0,y=0,z=0)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
-const cyl=(a,b,h)=>new T.CylinderGeometry(a,b,h,28),box=(x,y,z)=>new T.BoxGeometry(x,y,z);
-const prop=(g,props,x,y,z,len,m,n)=>{const q=new T.Group;q.position.set(x,y,z);for(let i=0;i<n;i++){const b=add(q,box(len,.025,len*.16),m);b.rotation.y=i*Math.PI/n}g.add(q);props.push(q)};
-function quad(){const g=new T.Group,P=[],k=mt(0x222226),red=mt(0xe8191f);
- add(g,box(.8,.22,1.3),k);const d=add(g,new T.SphereGeometry(.4,32,16),mt(0xe4e6e8,{roughness:.15}),0,.11,-.1);d.scale.set(.8,.35,1.25);
- for(const x of[-1,1])for(const z of[-1,1]){const px=x*.95,pz=z*.95,a=add(g,box(1.35,.09,.1),k,px/2,0,pz/2);a.rotation.y=-Math.atan2(pz,px);
-  add(g,cyl(.09,.09,.4),mt(0xbbbbbb),px,-.02,pz);const r=add(g,new T.TorusGeometry(.78,.06,8,48),k,px,.14,pz);r.rotation.x=Math.PI/2;
-  for(let i=0;i<3;i++){const s=add(g,box(.78,.04,.05),k,px+Math.cos(i*2.09)*.39,-.02,pz+Math.sin(i*2.09)*.39);s.rotation.y=-i*2.09}
-  prop(g,P,px,.25,pz,1.25,z>0?red:k,1)}
- g.scale.setScalar(.82);return[g,P]}
-function rocket(){const g=new T.Group,P=[],s=mt(0xb9bab5,{roughness:.8,metalness:.15}),gl=mt(0x55c878,{transparent:true,opacity:.7}),n=mt(0x1b1c1f,{metalness:.8,roughness:.2});
- const pts=[[0,-1.25],[.22,-1.1],[.4,-.6],[.45,.2],[.45,1.1],[.4,1.45],[.25,1.7],[0,1.8]].map(p=>new T.Vector2(...p));add(g,new T.LatheGeometry(pts,40),s);
- for(let i=0;i<4;i++){const h=new T.Group;h.rotation.y=i*Math.PI/2+Math.PI/4;g.add(h);
-  add(h,box(.7,.75,.1),s,.65,-.35,0);add(h,cyl(.19,.01,1.55),s,1.08,-.88,0);add(h,cyl(.19,.19,.18),mt(0x2a4f9e),1.08,-.02,0);add(h,cyl(.015,.19,.48),n,1.08,.32,0);
-  prop(h,P,1.08,.1,0,1.35,gl,2)}
- g.scale.setScalar(.78);return[g,P]}
-function jet(){const g=new T.Group,P=[],k=mt(0x18191b,{roughness:.65}),b=mt(0x0c0c0d);
- const f=add(g,new T.CapsuleGeometry(.36,2.5,8,28),k);f.rotation.x=Math.PI/2;
- for(const z of[-.65,.75])for(const x of[-1,1]){const w=add(g,box(1.3,.09,z>0?.6:.42),k,x*.8,0,z);w.rotation.y=-x*.2;
-  const pod=add(g,new T.CapsuleGeometry(.24,.35,6,20),k,x*1.5,.08,z);
-  add(g,cyl(.22,.22,.28),b,x*1.5,-.3,z);prop(g,P,x*1.5,-.48,z,1.5,b,1)}
- add(g,box(.07,.6,.5),k,0,.55,1.45);add(g,box(1.05,.07,.45),k,0,0,1.5);
- g.scale.setScalar(.78);return[g,P]}
-const all=[quad(),rocket(),jet()],rig=new T.Group;sc.add(rig);all.forEach(a=>rig.add(a[0]));let cur=0;
-function pick(i){cur=i;all.forEach((a,j)=>a[0].visible=j==i);document.querySelectorAll('#skins button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s==i));try{localStorage.setItem('skin',i)}catch(e){}}
-let s0=0;try{s0=+localStorage.getItem('skin')||0}catch(e){}pick(all[s0]?s0:0);
-document.querySelectorAll('#skins button').forEach(b=>b.onclick=()=>{pick(+b.dataset.s);b.blur()});
-addEventListener('keydown',e=>{const i=['Digit1','Digit2','Digit3'].indexOf(e.code);if(i>=0)pick(i)});
-(function f(t){const d=window.D;if(d){const a=d.yaw*Math.PI/180,fw=(d.vx*Math.sin(a)+d.vy*Math.cos(a))/45,sd=(d.vx*Math.cos(a)-d.vy*Math.sin(a))/45,cl=v=>Math.max(-1,Math.min(1,v));
- rig.rotation.x=-cl(fw)*.38;rig.rotation.z=-cl(sd)*.38;rig.position.y=Math.sin(t/500)*.06+cl(d.vz/35)*.2}
- all[cur][1].forEach((p,i)=>p.rotation.y=t*.035*(i%2?1:-1));R.render(sc,ca);requestAnimationFrame(f)})(0);
-document.getElementById('cross').hidden=true;}
-</script>
-</html>
+const $=id=>document.getElementById(id);
+const CENTER=[126.9780,37.5665]; // 서울 시청 앞
+/* ---------- 드론 목록 (비쌀수록 강해짐) ---------- */
+const DRONES=[
+ {n:'기본 쿼드',p:0,spd:30,hp:100,dmg:8,rate:3,c:'#8a8f98',a:'#e8191f',sz:1},
+ {n:'레이서',p:1500,spd:45,hp:120,dmg:10,rate:4,c:'#2a8cff',a:'#ffffff',sz:1},
+ {n:'택티컬',p:5000,spd:55,hp:180,dmg:14,rate:4,c:'#3d6b4a',a:'#ffd24a',sz:1.05},
+ {n:'스텔스 제트',p:15000,spd:70,hp:240,dmg:18,rate:5,c:'#1b1c20',a:'#b04cff',sz:1.1},
+ {n:'골드 드래곤',p:40000,spd:90,hp:320,dmg:24,rate:6,c:'#e0a82e',a:'#ff4d2e',sz:1.2}];
+let S={coins:2000,own:[0],eq:0};
+try{Object.assign(S,JSON.parse(localStorage.getItem('sda')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('sda',JSON.stringify(S))}catch(e){}$('cv').textContent=S.coins.toLocaleString()};
+function svg(i){const d=DRONES[i],A=[[35,38],[165,38],[48,90],[152,90]];
+ return `<svg viewBox="0 0 200 130" style="width:100%;overflow:visible">${i>=4?'<ellipse cx="100" cy="64" rx="95" ry="40" fill="#ffb300" opacity=".18"/>':''}
+ ${A.map(([x,y])=>`<line x1="100" y1="64" x2="${x}" y2="${y}" stroke="${d.c}" stroke-width="${6+i}" stroke-linecap="round"/><rect x="${x-5}" y="${y-2}" width="10" height="12" rx="3" fill="#222"/><ellipse class="rot" cx="${x}" cy="${y-4}" rx="${i>=3?34:28}" ry="7" fill="${d.a}" opacity=".45"/>${i>=2?`<ellipse cx="${x}" cy="${y-4}" rx="${i>=3?36:30}" ry="8" fill="none" stroke="${d.a}" stroke-width="1.5"/>`:''}`).join('')}
+ ${i>=3?`<polygon points="100,40 150,70 100,92 50,70" fill="${d.c}" stroke="${d.a}" stroke-width="2"/>`:''}
+ <ellipse cx="100" cy="66" rx="30" ry="17" fill="${d.c}" stroke="${d.a}" stroke-width="2"/><ellipse cx="100" cy="60" rx="18" ry="9" fill="#9fd8ff" opacity=".85"/>
+ <circle cx="100" cy="80" r="5" fill="#111" stroke="${d.a}"/></svg>`}
+/* ---------- 지도: 위성 사진 텍스처 + 3D 건물 + 지형 ---------- */
+const map=new maplibregl.Map({container:'map',center:CENTER,zoom:16.2,pitch:62,bearing:0,maxPitch:85,interactive:false,attributionControl:false,
+ style:{version:8,
+ sources:{sat:{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19},
+  omt:{type:'vector',url:'https://tiles.openfreemap.org/planet'},
+  dem:{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],tileSize:256,maxzoom:14,encoding:'terrarium'}},
+ sky:{'sky-color':'#7fb4ee','horizon-color':'#e4edf6','fog-color':'#e4edf6','sky-horizon-blend':.5,'horizon-fog-blend':.6,'fog-ground-blend':.4},
+ layers:[{id:'sat',type:'raster',source:'sat',paint:{'raster-saturation':.1,'raster-contrast':.08}},
+  {id:'bld',type:'fill-extrusion',source:'omt','source-layer':'building',minzoom:13,
+   paint:{'fill-extrusion-color':['interpolate',['linear'],['get','render_height'],0,'#d9d2c6',40,'#c4ccd6',120,'#9fb2c8'],
+   'fill-extrusion-height':['coalesce',['get','render_height'],8],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.93,'fill-extrusion-vertical-gradient':true}}]}});
+map.on('load',()=>{try{map.setTerrain({source:'dem',exaggeration:1.1})}catch(e){}});
+map.on('error',e=>{if(!map.loaded())console.warn(e.error&&e.error.message)});
+/* ---------- 홈 ---------- */
+let mode='home';
+function renderHome(){$('hd').innerHTML=svg(S.eq);$('dn').textContent=DRONES[S.eq].n;save()}
+let hb=0;(function spin(){if(mode==='home'){hb=(hb+.04)%360;map.jumpTo({bearing:hb,center:CENTER,zoom:16.3,pitch:62})}requestAnimationFrame(spin)})();
+function renderShop(){$('cards').innerHTML=DRONES.map((d,i)=>{const own=S.own.includes(i),on=S.eq===i,bar=(v,m)=>`<div class="st">${v}<i style="width:${v/m*100}%"></i></div>`;
+ return `<div class="c ${on?'on':''}">${svg(i)}<h3>${d.n}</h3>속도${bar(d.spd,90)}체력${bar(d.hp,320)}공격${bar(d.dmg,24)}연사${bar(d.rate,6)}
+ <div class="pr">${d.p?'🪙 '+d.p.toLocaleString():'무료'}</div>
+ <button data-i="${i}" class="${own?(on?'d':'g'):''}" ${on?'disabled':''} ${!own&&S.coins<d.p?'disabled':''}>${on?'장착중':own?'장착':'구매'}</button></div>`}).join('');
+ document.querySelectorAll('#cards button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,d=DRONES[i];
+  if(!S.own.includes(i)){if(S.coins<d.p)return;S.coins-=d.p;S.own.push(i)}S.eq=i;save();renderShop();renderHome()})}
+$('bShop').onclick=()=>{renderShop();$('shop').style.display='flex'};$('sx').onclick=()=>$('shop').style.display='none';
+$('bFight').onclick=()=>{$('room').style.display='flex';$('rin').focus()};$('rx').onclick=()=>$('room').style.display='none';
+/* ---------- 멀티 어댑터: 여기만 본인 서버(WebSocket 등)로 교체하세요 ----------
+   Net.join(room,onMsg) / Net.send(msg) / Net.leave() / Net.id
+   메시지 종류: hello, state{x,y,z,yaw,skin,hp}, hit{dmg}, dead
+   지금은 같은 브라우저의 탭 2개로 테스트할 수 있게 BroadcastChannel로 되어 있어요. */
+const Net={id:Math.random().toString(36).slice(2,8),ch:null,
+ join(room,cb){this.ch=new BroadcastChannel('sda-'+room);this.ch.onmessage=e=>cb(e.data);this.send({t:'hello'})},
+ send(m){this.ch&&this.ch.postMessage({...m,from:this.id})},leave(){this.ch&&this.ch.close();this.ch=null}};
+/* ---------- 대전 ---------- */
+let me,op,peer=null,room='',fight=false,keys={},firing=0,lastShot=0,opMk=null,lastSend=0,over=false;
+const M=111320,ml=lat=>M*Math.cos(lat*Math.PI/180);
+function say(t,ms){$('msg').textContent=t;if(ms)setTimeout(()=>{if($('msg').textContent===t)$('msg').textContent=''},ms)}
+$('rgo').onclick=()=>{room=$('rin').value.trim();if(!room){$('rin').focus();return}
+ $('room').style.display='none';mode='wait';$('home').style.display='none';$('hud').style.display='block';$('rn').textContent=room;
+ const d=DRONES[S.eq];me={x:CENTER[0],y:CENTER[1]+.0018,z:160,yaw:180,vx:0,vy:0,vz:0,hp:d.hp,max:d.hp,skin:S.eq};peer=null;over=false;fight=false;
+ $('my').innerHTML=svg(S.eq);say('상대를 기다리는 중… (방 '+room+')');
+ map.jumpTo({center:[me.x,me.y],zoom:17.3,pitch:68,bearing:me.yaw});
+ Net.join(room,onNet);loopStart()};
+function spawn(){const a=Net.id<peer;me.x=CENTER[0];me.y=CENTER[1]+(a?.0018:-.0018);me.yaw=a?180:0;me.z=160;me.hp=me.max;
+ const o=DRONES[op.skin];$('on').textContent='상대 · '+o.n;
+ if(opMk)opMk.remove();const el=document.createElement('div');el.className='op';el.innerHTML='<small>상대</small><div id="ob">'+svg(op.skin)+'</div>';
+ opMk=new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat([op.x,op.y]).addTo(map);
+ let n=3;fight=false;const t=setInterval(()=>{if(n>0)say(n--);else{clearInterval(t);say('FIGHT!',900);fight=true}},800)}
+function onNet(m){if(over)return;
+ if(m.t==='hello'){if(!peer){peer=m.from;op={x:CENTER[0],y:CENTER[1],z:160,yaw:0,skin:0,hp:100};Net.send({t:'hello'});spawn()}}
+ else if(m.t==='state'&&peer){op=m;if(opMk){opMk.setLngLat([m.x,m.y]);$('oh').style.width=Math.max(0,m.hp/DRONES[m.skin].hp*100)+'%'}}
+ else if(m.t==='hit'&&fight){me.hp-=m.dmg;flash();if(me.hp<=0){Net.send({t:'dead'});finish(false)}}
+ else if(m.t==='dead')finish(true)}
+function flash(){document.body.animate([{boxShadow:'inset 0 0 160px #f00'},{boxShadow:'inset 0 0 0 #f00'}],300)}
+function finish(win){if(over)return;over=true;fight=false;const g=win?600:150;S.coins+=g;save();
+ $('rt').textContent=win?'🏆 승리!':'💥 패배';$('rt').style.color=win?'#ffd24a':'#ff6b6b';$('rs').textContent='🪙 +'+g+' 코인';$('res').style.display='flex'}
+$('rh').onclick=()=>{$('res').style.display='none';$('hud').style.display='none';$('home').style.display='block';if(opMk){opMk.remove();opMk=null}Net.leave();mode='home';$('msg').textContent='';renderHome()};
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.code]=1;if(e.code==='KeyF')firing=1;if(e.code==='Space')e.preventDefault()});
+addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='KeyF')firing=0});
+addEventListener('mousedown',e=>{if(mode==='wait'&&e.target.tagName!=='BUTTON')firing=1});addEventListener('mouseup',()=>firing=0);
+function shoot(t){const d=DRONES[me.skin];if(t-lastShot<1000/d.rate)return;lastShot=t;
+ $('cross').animate([{transform:'scale(1.5)'},{transform:'scale(1)'}],120);
+ if(!op||!fight)return;const lx=ml(me.y),dx=(op.x-me.x)*lx,dy=(op.y-me.y)*M,dz=op.z-me.z,hd=Math.hypot(dx,dy),dist=Math.hypot(hd,dz);
+ const a=me.yaw*Math.PI/180,ang=Math.acos(Math.min(1,(dx*Math.sin(a)+dy*Math.cos(a))/(hd||1)))*180/Math.PI,el=Math.abs(Math.atan2(dz,hd))*180/Math.PI;
+ if(dist<380&&ang<5+30/(1+dist/40)&&el<14)Net.send({t:'hit',dmg:d.dmg}),say('HIT!',150)}
+let note=0,lt=0,running=false;
+function roof(x,y,z){const p=map.project([x,y]);let h=0;for(const f of map.queryRenderedFeatures(p,{layers:['bld']}))h=Math.max(h,f.properties.render_height||0);return h}
+function loopStart(){if(running)return;running=true;requestAnimationFrame(loop)}
+function loop(t){if(mode==='home'){running=false;return}const dt=Math.min(.05,(t-lt)/1000||.016);lt=t;const d=DRONES[me.skin];
+ if(!over){ if(keys.KeyQ||keys.ArrowLeft)me.yaw-=110*dt;if(keys.KeyE||keys.ArrowRight)me.yaw+=110*dt;
+ const a=me.yaw*Math.PI/180,f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0),u=(keys.Space?1:0)-(keys.ShiftLeft||keys.ShiftRight?1:0),k=Math.min(1,dt*3.5),sp=fight||mode==='wait'?d.spd:0;
+ me.vx+=((f*Math.sin(a)+s*Math.cos(a))*sp-me.vx)*k;me.vy+=((f*Math.cos(a)-s*Math.sin(a))*sp-me.vy)*k;me.vz+=(u*sp*.6-me.vz)*k;
+ let nx=me.x+me.vx*dt/ml(me.y),ny=me.y+me.vy*dt/M,nz=Math.max(3,Math.min(600,me.z+me.vz*dt));
+ const h=roof(nx,ny);if(h&&nz<h+3){if(me.z>=h+3)nz=h+3,me.vz=0;else{nx=me.x;ny=me.y;me.vx=me.vy=0;if(t>note){say('건물이에요! Space로 올라가세요',900);note=t+1200}}}
+ me.x=Math.min(127.03,Math.max(126.93,nx));me.y=Math.min(37.60,Math.max(37.53,ny));me.z=nz;
+ if(firing)shoot(t);
+ if(t-lastSend>66&&peer){lastSend=t;Net.send({t:'state',x:me.x,y:me.y,z:me.z,yaw:me.yaw,skin:me.skin,hp:me.hp})}}
+ map.jumpTo({center:[me.x,me.y],bearing:me.yaw,pitch:68,zoom:Math.max(14.5,18.4-Math.log2(1+me.z/18))});
+ if(op&&opMk){const e=opMk.getElement();e.firstChild.style.transform='';e.style.marginTop=-(op.z*.55)+'px';e.firstChild.style.width=Math.max(60,120-Math.hypot((op.x-me.x)*ml(me.y),(op.y-me.y)*M,op.z-me.z)/8)+'px'}
+ $('mh').style.width=Math.max(0,me.hp/me.max*100)+'%';$('alt').textContent=Math.round(me.z);$('spd').textContent=Math.round(Math.hypot(me.vx,me.vy,me.vz)*3.6);
+ $('my').style.transform=`translateX(-50%) rotate(${(me.vx*Math.cos(me.yaw*Math.PI/180)-me.vy*Math.sin(me.yaw*Math.PI/180))/d.spd*10}deg)`;
+ if(op&&fight){const dx=(op.x-me.x)*ml(me.y),dy=(op.y-me.y)*M,hd=Math.hypot(dx,dy),a=me.yaw*Math.PI/180;$('cross').classList.toggle('lock',Math.acos(Math.min(1,(dx*Math.sin(a)+dy*Math.cos(a))/(hd||1)))*57.3<8&&hd<380)}
+ requestAnimationFrame(loop)}
+renderHome();
+</script></body></html>
