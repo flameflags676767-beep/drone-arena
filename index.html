@@ -44,7 +44,7 @@ button.g{background:#2f8f4e;border-color:#8fe0a5}button.d{background:#444;border
 <div class="p" id="coin">🪙 <span id="cv">0</span></div>
 
 <div id="home"><div id="title">SEOUL DRONE ARENA</div><div id="sub">🌙 서울의 밤 · 남산타워 불꽃놀이</div><div id="hd"></div><div id="dn"></div>
-<div id="bar"><button class="g" id="bShop">🛒 상점</button><button id="bFight">⚔️ 1대1 대전</button></div></div>
+<div id="bar"><button class="g" id="bShop">🛒 상점</button><button id="bFree" style="background:#c2410c;border-color:#ffb27a">🛩️ 일반 (자유 비행)</button><button id="bFight">⚔️ 1대1 대전</button></div></div>
 
 <div id="shop"><h2 style="margin:0">🛒 드론 상점</h2><div id="cards"></div><button class="d" id="sx">닫기</button></div>
 <div id="room"><h2 style="margin:0">방 번호 입력</h2><input id="rin" maxlength="8" placeholder="1234"><div style="opacity:.8">같은 방 번호를 입력한 두 명이 서울 한복판에서 대결해요</div>
@@ -52,10 +52,10 @@ button.g{background:#2f8f4e;border-color:#8fe0a5}button.d{background:#444;border
 <div id="res"><h1 id="rt" style="font-size:56px;margin:0"></h1><div id="rs" style="font-size:20px"></div><button id="rh">홈으로</button></div>
 
 <div id="hud"><div class="hb" style="left:14px;top:62px"><b>나</b><div><i id="mh" style="background:#3ddc84"></i></div></div>
-<div class="hb" style="right:14px"><b id="on">상대</b><div><i id="oh" style="background:#ff5252"></i></div></div>
-<div id="cross"></div><div id="msg"></div><div id="my"></div>
-<div id="tip">W/S 전후 · A/D 좌우 · Space 상승 · Shift 하강<br>Q/E 또는 ←/→ 회전 · F 또는 클릭 발사</div>
-<div id="st">방 <b id="rn"></b><br>고도 <b id="alt">0</b>m · 속도 <b id="spd">0</b>km/h</div></div>
+<div class="hb" id="ohb" style="right:14px"><b id="on">상대</b><div><i id="oh" style="background:#ff5252"></i></div></div>
+<svg style="position:absolute;inset:0;width:100%;height:100%"><line id="ln" stroke="#7df9ff" stroke-width="2" stroke-dasharray="7 6" opacity=".85"/></svg><div id="cross"></div><div id="msg"></div><div id="my"></div>
+<button class="d" id="exitF" style="position:absolute;right:14px;top:62px;pointer-events:auto;display:none">홈으로</button><div id="tip">W/S 전후 · A/D 좌우 · Space 상승 · Shift 하강<br>Q/E 또는 ←/→ 회전 · F 또는 클릭 발사</div>
+<div id="st"><span id="rl">방 </span><b id="rn"></b><br><span id="kw" style="display:none">격추 <b id="kl">0</b><br></span>고도 <b id="alt">0</b>m · 속도 <b id="spd">0</b>km/h</div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.0.0/dist/maplibre-gl.js"></script>
 <script>
@@ -123,7 +123,7 @@ let me,op,peer=null,room='',fight=false,keys={},firing=0,lastShot=0,opMk=null,la
 const M=111320,ml=lat=>M*Math.cos(lat*Math.PI/180);
 function say(t,ms){$('msg').textContent=t;if(ms)setTimeout(()=>{if($('msg').textContent===t)$('msg').textContent=''},ms)}
 $('rgo').onclick=()=>{room=$('rin').value.trim();if(!room){$('rin').focus();return}
- $('room').style.display='none';mode='wait';$('home').style.display='none';$('hud').style.display='block';$('rn').textContent=room;
+ free=false;AIclear();$('ohb').style.display='';$('kw').style.display='none';$('rl').textContent='방 ';$('exitF').style.display='none';$('room').style.display='none';mode='wait';$('home').style.display='none';$('hud').style.display='block';$('rn').textContent=room;
  const d=DRONES[S.eq];me={x:CENTER[0],y:CENTER[1]+.0018,z:160,yaw:180,vx:0,vy:0,vz:0,hp:d.hp,max:d.hp,skin:S.eq};peer=null;over=false;fight=false;
  $('my').innerHTML=svg(S.eq);say('상대를 기다리는 중… (방 '+room+')');
  map.jumpTo({center:[me.x,me.y],zoom:17.3,pitch:68,bearing:me.yaw});
@@ -147,9 +147,11 @@ addEventListener('keyup',e=>{keys[e.code]=0;if(e.code==='KeyF')firing=0});
 addEventListener('mousedown',e=>{if(mode==='wait'&&e.target.tagName!=='BUTTON')firing=1});addEventListener('mouseup',()=>firing=0);
 function shoot(t){const d=DRONES[me.skin];if(t-lastShot<1000/d.rate)return;lastShot=t;
  $('cross').animate([{transform:'scale(1.5)'},{transform:'scale(1)'}],120);
- if(!op||!fight)return;const lx=ml(me.y),dx=(op.x-me.x)*lx,dy=(op.y-me.y)*M,dz=op.z-me.z,hd=Math.hypot(dx,dy),dist=Math.hypot(hd,dz);
- const a=me.yaw*Math.PI/180,ang=Math.acos(Math.min(1,(dx*Math.sin(a)+dy*Math.cos(a))/(hd||1)))*180/Math.PI,el=Math.abs(Math.atan2(dz,hd))*180/Math.PI;
- if(dist<380&&ang<5+30/(1+dist/40)&&el<14)Net.send({t:'hit',dmg:d.dmg}),say('HIT!',150)}
+ $('ln').animate([{strokeWidth:7,opacity:1},{strokeWidth:2,opacity:.85}],120);
+ const lx=ml(me.y),a0=me.yaw*Math.PI/180,T=free?AI.filter(q=>q.s==='fly'):(op&&fight?[op]:[]);let best=null,bd=1e9;
+ for(const o of T){const dx=(o.x-me.x)*lx,dy=(o.y-me.y)*M,dz=o.z-me.z,hd=Math.hypot(dx,dy),dist=Math.hypot(hd,dz),ang=Math.acos(Math.min(1,(dx*Math.sin(a0)+dy*Math.cos(a0))/(hd||1)))*57.3,el=Math.abs(Math.atan2(dz,hd))*57.3;
+  if(dist<380&&ang<5+30/(1+dist/40)&&el<16&&dist<bd){bd=dist;best=o}}
+ if(best){if(free)hurt(best,d.dmg);else Net.send({t:'hit',dmg:d.dmg});say('HIT!',150)}}
 let note=0,lt=0,running=false;
 function roof(x,y,z){const p=map.project([x,y]);let h=0;for(const f of map.queryRenderedFeatures(p,{layers:['bld','ns','stage']}))h=Math.max(h,f.properties.render_height||0);return h}
 function loopStart(){if(running)return;running=true;requestAnimationFrame(loop)}
@@ -164,7 +166,7 @@ function loop(t){if(mode==='home'){running=false;return}const dt=Math.min(.05,(t
  if(t-lastSend>66&&peer){lastSend=t;Net.send({t:'state',x:me.x,y:me.y,z:me.z,yaw:me.yaw,skin:me.skin,hp:me.hp})}}
  map.jumpTo({center:[me.x,me.y],bearing:me.yaw,pitch:68,zoom:Math.max(14.5,18.4-Math.log2(1+me.z/18))});
  if(op&&opMk){const e=opMk.getElement();e.firstChild.style.transform='';e.style.marginTop=-(op.z*.55)+'px';e.firstChild.style.width=Math.max(60,120-Math.hypot((op.x-me.x)*ml(me.y),(op.y-me.y)*M,op.z-me.z)/8)+'px'}
- $('mh').style.width=Math.max(0,me.hp/me.max*100)+'%';$('alt').textContent=Math.round(me.z);$('spd').textContent=Math.round(Math.hypot(me.vx,me.vy,me.vz)*3.6);
+ if(free)aiTick(dt);aim();$('mh').style.width=Math.max(0,me.hp/me.max*100)+'%';$('alt').textContent=Math.round(me.z);$('spd').textContent=Math.round(Math.hypot(me.vx,me.vy,me.vz)*3.6);
  $('my').style.transform=`translateX(-50%) rotate(${(me.vx*Math.cos(me.yaw*Math.PI/180)-me.vy*Math.sin(me.yaw*Math.PI/180))/d.spd*10}deg)`;
  if(op&&fight){const dx=(op.x-me.x)*ml(me.y),dy=(op.y-me.y)*M,hd=Math.hypot(dx,dy),a=me.yaw*Math.PI/180;$('cross').classList.toggle('lock',Math.acos(Math.min(1,(dx*Math.sin(a)+dy*Math.cos(a))/(hd||1)))*57.3<8&&hd<380)}
  requestAnimationFrame(loop)}
@@ -185,5 +187,33 @@ function burst(){const lng=NSN[0]+(Math.random()-.5)*.007,lat=NSN[1]+(Math.rando
  if(t>nf){burst();if(Math.random()<.4)setTimeout(burst,200);nf=t+900+Math.random()*1500}
  FP=FP.filter(q=>q.l>0);for(const q of FP){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=1-1.6*dt;q.vy=q.vy*(1-1.6*dt)+q.g*dt;q.l-=dt/1.7;fx.fillStyle=`hsla(${q.h},100%,${60+q.l*20}%,${Math.max(0,q.l)})`;fx.beginPath();fx.arc(q.x,q.y,1.2+q.l*1.8,0,6.283);fx.fill()}
  requestAnimationFrame(fwl)})(0);
+/* ---------- 일반(자유 비행): AI 적 드론 격추 ---------- */
+let free=false,AI=[],kills=0;
+function scr(lng,lat,alt){const p=map.project([lng,lat]),ppm=Math.pow(2,map.getZoom())/(78271.5*Math.cos(lat*Math.PI/180));return{x:p.x,y:p.y-alt*ppm*Math.cos(map.getPitch()*Math.PI/180),ppm}}
+function AIclear(){AI.forEach(a=>a.mk.remove());AI=[]}
+function wp(a){a.tx=me.x+(Math.random()-.5)*.014;a.ty=me.y+(Math.random()-.5)*.009;a.tz=60+Math.random()*240}
+function spawnAI(){if(!free)return;const sk=Math.random()*5|0,a={x:me.x+(Math.random()-.5)*.012,y:me.y+(Math.random()-.5)*.008,z:70+Math.random()*220,sk,hp:30+sk*12,s:'fly',vz:0,sp:10+Math.random()*16,rot:0,fd:0};wp(a);
+ const el=document.createElement('div');el.className='op';el.innerHTML='<small>AI</small><div>'+svg(sk)+'</div>';a.el=el;a.mk=new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat([a.x,a.y]).addTo(map);AI.push(a)}
+function hurt(a,dm){a.hp-=dm;a.el.animate([{filter:'brightness(4)'},{filter:'none'}],140);if(a.hp<=0&&a.s==='fly'){a.s='fall';a.vz=0;a.fd=(Math.random()-.5)*.00004;say('격추!',500)}}
+function boom(a){const q=scr(a.x,a.y,2),R=45*q.ppm;for(let i=0;i<70;i++){const g=i/70*6.283,sp=R*(.3+Math.random());FP.push({x:q.x,y:q.y,vx:Math.cos(g)*sp,vy:Math.sin(g)*sp-R*.4,l:1,h:10+Math.random()*45,g:R*.8})}
+ a.mk.remove();AI.splice(AI.indexOf(a),1);kills++;S.coins+=50;save();$('kl').textContent=kills;setTimeout(spawnAI,2000)}
+function aiTick(dt){const lx=ml(me.y),a0=me.yaw*Math.PI/180;let lock=false;
+ for(const a of AI.slice()){
+  if(a.s==='fly'){const dx=(a.tx-a.x)*lx,dy=(a.ty-a.y)*M,d=Math.hypot(dx,dy);if(d<30)wp(a);else{a.x+=dx/d*a.sp*dt/lx;a.y+=dy/d*a.sp*dt/M}a.z+=(a.tz-a.z)*dt*.4}
+  else{a.vz-=45*dt;a.z+=a.vz*dt;a.x+=a.fd*dt;a.rot+=dt*420;a.el.lastChild.style.transform='rotate('+a.rot+'deg)';
+   if(Math.random()<.6){const q=scr(a.x,a.y,a.z);FP.push({x:q.x,y:q.y,vx:(Math.random()-.5)*30,vy:-Math.random()*20,l:.6,h:15+Math.random()*30,g:0})}
+   if(a.z<=roof(a.x,a.y)+2||a.z<=2){boom(a);continue}}
+  a.mk.setLngLat([a.x,a.y]);
+  const ex=(a.x-me.x)*lx,ey=(a.y-me.y)*M,dz=a.z-me.z,hd=Math.hypot(ex,ey),dist=Math.hypot(hd,dz);
+  a.el.style.marginTop=-(a.z*.55)+'px';a.el.style.width=Math.max(46,130-dist/6)+'px';
+  if(a.s==='fly'&&dist<380&&Math.acos(Math.min(1,(ex*Math.sin(a0)+ey*Math.cos(a0))/(hd||1)))*57.3<8&&Math.abs(Math.atan2(dz,hd))*57.3<16)lock=true}
+ $('cross').classList.toggle('lock',lock)}
+function aim(){const r=$('my').getBoundingClientRect(),c=$('cross').getBoundingClientRect(),l=$('ln');
+ l.setAttribute('x1',r.left+r.width/2);l.setAttribute('y1',r.top+22);l.setAttribute('x2',c.left+c.width/2);l.setAttribute('y2',c.top+c.height/2);l.setAttribute('stroke',$('cross').classList.contains('lock')?'#ff4d4d':'#7df9ff')}
+$('bFree').onclick=()=>{free=true;kills=0;$('kl').textContent=0;$('ohb').style.display='none';$('kw').style.display='';$('rl').textContent='🛩️ 자유 비행';$('rn').textContent='';$('exitF').style.display='';
+ mode='wait';over=false;fight=true;op=null;peer=null;$('home').style.display='none';$('hud').style.display='block';$('msg').textContent='';
+ const d=DRONES[S.eq];me={x:126.9850,y:37.5535,z:120,yaw:0,vx:0,vy:0,vz:0,hp:d.hp,max:d.hp,skin:S.eq};$('my').innerHTML=svg(S.eq);
+ map.jumpTo({center:[me.x,me.y],zoom:17.3,pitch:68,bearing:0});for(let i=0;i<14;i++)spawnAI();say('적 드론을 격추하세요! (격추당 🪙50)',2500);loopStart()};
+$('exitF').onclick=()=>{free=false;AIclear();$('hud').style.display='none';$('home').style.display='block';mode='home';$('msg').textContent='';$('cross').classList.remove('lock');renderHome()};
 renderHome();
 </script></body></html>
