@@ -157,11 +157,11 @@ function roof(x,y,z){let h=0;for(const f of near){const g=f.geometry,ps=g.type==
 function loopStart(){if(running)return;running=true;requestAnimationFrame(loop)}
 function loop(t){if(mode==='home'){running=false;return}const dt=Math.min(.05,(t-lt)/1000||.016);lt=t;const d=DRONES[me.skin];
  if(!over){ if(keys.KeyQ||keys.ArrowLeft)me.yaw-=110*dt;if(keys.KeyE||keys.ArrowRight)me.yaw+=110*dt;
- const a=me.yaw*Math.PI/180,f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD||keys.KeyK?1:0)-(keys.KeyA||keys.KeyJ?1:0),u=(keys.Space?1:0)-(keys.ShiftLeft||keys.ShiftRight?1:0),k=Math.min(1,dt*2.4),sp=fight||mode==='wait'?d.spd:0;
+ const a=me.yaw*Math.PI/180,f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD||keys.KeyK?1:0)-(keys.KeyA||keys.KeyJ?1:0),u=(keys.Space?1:0)-(keys.ShiftLeft||keys.ShiftRight?1:0),k=Math.min(1,dt*2.4),sp=(fight||mode==='wait'?d.spd:0)*(keys.KeyX?5:1);
  me.vx+=((f*Math.sin(a)+s*Math.cos(a))*sp-me.vx)*k;me.vy+=((f*Math.cos(a)-s*Math.sin(a))*sp-me.vy)*k;me.vz+=(u*sp*.6-me.vz)*k;
  let nx=me.x+me.vx*dt/ml(me.y),ny=me.y+me.vy*dt/M,nz=Math.max(3,Math.min(600,me.z+me.vz*dt));
  if(t-tq>400){tq=t;scanB()}const h=roof(nx,ny,me.z);if(h&&nz<h+3){if(me.z>=h+3)nz=h+3,me.vz=0;else{nx=me.x;ny=me.y;me.vx=me.vy=0;if(t>note){say('건물이에요! Space로 올라가세요',900);note=t+1200}}}
- me.x=Math.min(127.18,Math.max(126.82,nx));me.y=Math.min(37.69,Math.max(37.43,ny));me.z=nz;
+ me.x=Math.min(127.20,Math.max(126.75,nx));me.y=Math.min(37.72,Math.max(37.40,ny));me.z=nz;
  if(firing)shoot(t);
  if(t-lastSend>66&&peer){lastSend=t;Net.send({t:'state',x:me.x,y:me.y,z:me.z,yaw:me.yaw,skin:me.skin,hp:me.hp})}}
  {const q=map.queryTerrainElevation([me.x,me.y])||0;me.gz=me.gz===undefined?q:me.gz+(q-me.gz)*Math.min(1,dt*4);
@@ -176,6 +176,7 @@ function loop(t){if(mode==='home'){running=false;return}const dt=Math.min(.05,(t
  requestAnimationFrame(loop)}
 /* ---------- 남산타워 네온 ---------- */
 setInterval(()=>{try{const h=(Date.now()/25)%360;map.setPaintProperty('ns','fill-extrusion-color','hsl('+h+',95%,62%)')}catch(e){}},250);
+const EMB={pts:null,t:-1,next:4};
 /* ---------- 불꽃놀이 (남산 위) ---------- */
 const fw=$('fw'),fx=fw.getContext('2d');let FP=[],nf=0,flt=0;
 const fwr=()=>{fw.width=innerWidth;fw.height=innerHeight};fwr();addEventListener('resize',fwr);
@@ -279,7 +280,7 @@ $('bFree').onclick=()=>{free=true;kills=0;resetFX();$('kl').textContent=0;$('ohb
 $('exitF').onclick=()=>{free=false;AIclear();resetFX();$('hud').style.display='none';$('home').style.display='block';mode='home';$('msg').textContent='';$('cross').classList.remove('lock');renderHome()};
 $('msB').onpointerdown=()=>fireMissile();$('flB').onpointerdown=()=>flareKey();
 /* ---------- 둠스데이 마크 불꽃놀이 (오리지널 엠블럼) ---------- */
-const EMB={pts:null,t:-1,next:4};
+
 function embPts(){const c=document.createElement('canvas');c.width=420;c.height=330;const g=c.getContext('2d');g.strokeStyle=g.fillStyle='#fff';g.lineCap='round';g.lineJoin='round';
  g.lineWidth=10;g.beginPath();g.arc(210,115,92,0,6.283);g.stroke();g.lineWidth=8;
  for(let i=0;i<8;i++){const a=i*Math.PI/4+Math.PI/8;g.beginPath();g.moveTo(210+Math.cos(a)*104,115+Math.sin(a)*104);g.lineTo(210+Math.cos(a)*128,115+Math.sin(a)*128);g.stroke()}
@@ -357,10 +358,10 @@ const MISS=[
  {n:'인페르노',g:'S',p:25000,spd:320,turn:6.5,dmg:520,blast:26,cap:8,flr:.3}];
 S.gown=S.gown||[0];S.mown=S.mown||[0];S.gq=S.gq||0;S.mq=S.mq||0;S.sp=S.sp||0;
 let shk=0,camTilt=.12;
-const SPOTS=[{n:'남산·명동',x:126.9850,y:37.5535},{n:'광화문',x:126.9770,y:37.5780},{n:'홍대',x:126.9240,y:37.5563},{n:'여의도·63',x:126.9300,y:37.5200},{n:'강남·코엑스',x:127.0590,y:37.5120},{n:'잠실·롯데타워',x:127.1000,y:37.5150}];
+const SPOTS=[{n:'남산·명동',x:126.9850,y:37.5535},{n:'광화문',x:126.9770,y:37.5780},{n:'홍대',x:126.9240,y:37.5563},{n:'여의도·63',x:126.9300,y:37.5200},{n:'강남·코엑스',x:127.0590,y:37.5120},{n:'잠실·롯데타워',x:127.1000,y:37.5150},{n:'노원·도봉',x:127.0560,y:37.6542},{n:'은평·북한산',x:126.9300,y:37.6400},{n:'강서·마곡',x:126.8500,y:37.5600},{n:'관악·사당',x:126.9816,y:37.4766},{n:'송파·올림픽공원',x:127.1217,y:37.5206}];
 const SPOT=()=>SPOTS[S.sp%SPOTS.length];
 document.head.insertAdjacentHTML('beforeend','<style>#my,#ln{display:none!important}#bar{flex-wrap:wrap}#gnB,#mnB{position:absolute;width:48px;height:48px;border-radius:50%;padding:0;font-size:18px;pointer-events:auto;touch-action:none;display:none;background:#334}#gnB{right:20px;bottom:340px}#mnB{right:110px;bottom:250px}@media(pointer:coarse){#gnB,#mnB{display:block}}</style>');
-$('tip').innerHTML='W/S 전후 · J/K 좌우 · Space 상승 · Shift 하강 · Q/E 회전 · R/F 카메라 각도<br>클릭/L 사격 · M(우클릭) 미사일 · G 플레어 · B 총기 교체 · N 미사일 교체 (손 떼면 제자리 호버)';
+$('tip').innerHTML='W/S 전후 · J/K 좌우 · Space 상승 · Shift 하강 · Q/E 회전 · R/F 카메라 각도 · X 부스트(5배) · T 다른 구로 순간이동<br>클릭/L 사격 · M(우클릭) 미사일 · G 플레어 · B 총기 교체 · N 미사일 교체 (손 떼면 제자리 호버)';
 const bSp=document.createElement('button');bSp.className='d';const spT=()=>bSp.textContent='📍 '+SPOT().n;spT();$('bFight').before(bSp);bSp.onclick=()=>{S.sp=(S.sp+1)%SPOTS.length;save();spT()};
 /* 상점: 드론 + 총기 + 미사일 */
 function renderShop(){
@@ -409,6 +410,7 @@ setInterval(()=>{if(mode==='home'||!me||!CAM)return;const a=me.yaw*Math.PI/180,s
  hy=Math.max(-innerHeight*.5,Math.min(innerHeight*.5,-(CAM.s/CAM.c)*1.5*innerHeight));
  $('hz').style.transform='translateY('+hy+'px) rotate('+(sd*14)+'deg)';$('hdg').textContent='HDG '+String(Math.round((me.yaw%360+360)%360)).padStart(3,'0')+'°';
  $('wn').textContent='🔫 '+GUNS[S.gq].g+' '+GUNS[S.gq].n+' · 🚀 '+MISS[S.mq].g+' '+MISS[S.mq].n},50);
+addEventListener('keydown',e=>{if(e.code!=='KeyT'||mode==='home'||e.target.tagName==='INPUT')return;S.sp=(S.sp+1)%SPOTS.length;save();me.x=SPOT().x;me.y=SPOT().y;me.z=150;me.vx=me.vy=me.vz=0;me.gz=undefined;tq=0;say('📍 '+SPOT().n,1200)});
 /* 서울 확장: 한강·녹지·랜드마크 */
 const LM=[ft('L',127.1026,37.5126,30,0,210,'#bfe3ff'),ft('L',127.1026,37.5126,22,200,400,'#d9efff'),ft('L',127.1026,37.5126,13,390,555,'#ffffff'),
  ft('L',126.9400,37.5198,24,0,249,'#e8b32e'),ft('L',126.9255,37.5254,28,0,284,'#9fd0ff'),ft('L',127.0600,37.5115,26,0,228,'#a9b8ff')];
