@@ -105,7 +105,7 @@ body.an #toon{display:block}
 <button class="act" id="msB">🚀</button><button class="act" id="flB">✨</button><button class="act" id="swB" style="display:none;right:14px;bottom:270px;background:#a16207;border-color:#ffd24a">⚔</button>
 <div id="start"><h1>🛩️ 드론 월드</h1><div id="stage"><div id="disc"></div></div>
  <div class="sb" id="sm"><button class="big" id="bPlay">▶ 플레이하기</button><button class="big b2" id="bShop">🛒 상점</button></div>
- <div class="sb" id="sp" hidden><button class="big" id="mP">🎯 연습모드<small>피해 없음 · 무한 탄약 · 격추 +20🪙</small></button><button class="big boss" id="mB">👑 실전 보스모드<small>거대 보스 격추 +5,000🪙</small></button><button class="big b2" id="mV">🎮 1대1 대전<small>방 번호로 친구와 대결</small></button><button id="bBack">← 뒤로</button></div>
+ <div class="sb" id="sp" hidden><select id="bMap" style="width:270px;font-size:15px"></select><button class="big" id="mP">🎯 연습모드<small>피해 없음 · 무한 탄약 · 격추 +20🪙</small></button><button class="big boss" id="mB">👑 실전 보스모드<small>거대 보스 격추 +5,000🪙</small></button><button class="big b2" id="mV">🎮 1대1 대전<small>방 번호로 친구와 대결</small></button><button id="bBack">← 뒤로</button></div>
  <div class="sb" id="sv" hidden><input id="room" inputmode="numeric" maxlength="6" placeholder="방 번호 (숫자 4~6자리)" style="width:240px;text-align:center;font-size:18px"><button class="big" id="vH">🏠 방 만들기</button><button class="big b2" id="vJ">🚪 입장하기</button><div id="vM" style="min-height:20px;font-size:14px"></div><button id="vB">← 뒤로</button></div></div>
 <div id="lvl"><div id="lvT"></div><div id="lvS"></div><button class="big" id="lvN">▶ 다음 레벨</button><button id="lvH">🏠 메인으로</button></div>
 <div id="shop"><div id="shtop"><h2>🛒 상점</h2><span id="shc"></span><button id="shx">닫기</button></div>
@@ -145,7 +145,7 @@ function cam(){const r=d.tilt*Math.PI/180,a=d.yaw*Math.PI/180,sa=Math.sin(a),ca=
  try{const pc=m.getFreeCameraOptions().position,ll=pc.toLngLat();CAMX=wx(ll.lng);CAMY=wy(ll.lat);CAMZ=pc.toAltitude();CAMA=m.getBearing()*Math.PI/180;CAMP=m.getPitch()*Math.PI/180}catch(er){}}
 
 /* ================= 장소 검색 & 이동 ================= */
-function tele(lng,lat,name){d.x=lng;d.y=Math.max(-80,Math.min(80,lat));d.z=250+gr(lng,lat);d.vx=d.vy=d.vz=0;ORG.x=d.x;ORG.y=d.y;LX=M*Math.cos(d.y*Math.PI/180);near=[];RC.clear();clear3();resetE();$('sres').innerHTML='';if(name)say('📍 '+name,2800)}
+function tele(lng,lat,name){d.x=lng;d.y=Math.max(-80,Math.min(80,lat));d.z=250+gr(lng,lat);d.vx=d.vy=d.vz=0;ORG.x=d.x;ORG.y=d.y;LX=M*Math.cos(d.y*Math.PI/180);near=[];RC.clear();clear3();resetE();$('sres').innerHTML='';if(name){curMap=name;say('📍 '+name,2800)}}
 async function geo(q){
  try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=ko&q='+encodeURIComponent(q));if(!r.ok)throw 0;const j=await r.json();return j.map(o=>({n:o.display_name,x:+o.lon,y:+o.lat}))}
  catch(e){const r=await fetch('https://photon.komoot.io/api/?limit=6&q='+encodeURIComponent(q));const j=await r.json();return j.features.map(f=>({n:[f.properties.name,f.properties.city,f.properties.country].filter(Boolean).join(', '),x:f.geometry.coordinates[0],y:f.geometry.coordinates[1]}))}}
@@ -164,7 +164,7 @@ const maxHp=()=>DRONES[S.eq].hp;
 let conn=null,peer=null,pup=null,isHost=false,E=[],MS=[],FL=[],XF=[],PT=[],kills=0,hp=maxHp(),ammo={m:MISS[S.mq].cap,f:6},tM=0,tF=0,lastM=0,lastF=0,wrn=0;
 const fxc=$('fx'),g2=fxc.getContext('2d');
 function rsz(){const r=1;fxc.width=innerWidth*r;fxc.height=innerHeight*r;g2.setTransform(r,0,0,r,0,0)}rsz();addEventListener('resize',rsz);
-let invUntil=0,RW=0,RL=0,PV0=null,sw=null,swAt=-1e9,LV=1,bossDone=0;
+let invUntil=0,RW=0,RL=0,PV0=null,sw=null,swAt=-1e9,LV=1,bossDone=0,curMap='롯데월드타워';
 function say(t,ms){const a=$('alert');a.textContent=t;clearTimeout(say.t);if(ms)say.t=setTimeout(()=>a.textContent='',ms)}
 function flash(){document.body.animate([{boxShadow:'inset 0 0 160px #f00'},{boxShadow:'inset 0 0 0 #f00'}],300)}
 function syncL(){hp=maxHp();ammo.m=MISS[S.mq].cap;ammo.f=6;save()}window.syncLoadout=syncL;
@@ -215,7 +215,7 @@ function fxStep(dt,t){if(!ready)return;swStep(dt);
  for(const x of XF)x.t+=dt;XF=XF.filter(x=>x.t<.6);
  for(const q of PT){q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;q.vz-=12*dt;q.vx*=1-1.2*dt;q.vy*=1-1.2*dt;q.l-=dt/1.2}PT=PT.filter(q=>q.l>0);
  const n=performance.now();if(n>wrn&&MS.some(q=>q.tgt===PLY)){say('⚠ 미사일 접근! G키로 플레어',500);wrn=n+350}
- $('hp').textContent=Math.max(0,Math.round(hp));$('kl').textContent=kills;$('am').textContent=ammo.m;$('af').textContent=ammo.f;$('wn').textContent='🚀 '+MISS[S.mq].g+' '+MISS[S.mq].n+(window.MODE==='boss'?' · 👑 보스전 LV '+LV:window.MODE==='practice'?' · 🎯 연습':'');
+ $('hp').textContent=Math.max(0,Math.round(hp));$('kl').textContent=kills;$('am').textContent=ammo.m;$('af').textContent=ammo.f;$('wn').textContent='🚀 '+MISS[S.mq].g+' '+MISS[S.mq].n+(window.MODE==='boss'?' · 👑 '+curMap+' LV '+LV:window.MODE==='practice'?' · 🎯 연습':'');
  draw(t);drawSw();drawBoss()}
 function glow(x,y,r,a,col){const g=g2.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(255,255,255,${a})`);g.addColorStop(.25,`rgba(${col},${a*.85})`);g.addColorStop(1,`rgba(${col},0)`);g2.fillStyle=g;g2.beginPath();g2.arc(x,y,r,0,6.283);g2.fill()}
 function drawDrone(x,y,r,col,t){g2.save();g2.translate(x,y);g2.lineCap='round';g2.strokeStyle='#15171a';g2.lineWidth=Math.max(2,r*.16);
@@ -394,13 +394,19 @@ function drawSw(){if(!sw)return;const t=sw.t,p=sw.p;g2.save();g2.globalComposite
 /* ===== 보스전 레벨: 보스를 격추하면 그 레벨 끝 → 다음 레벨(더 강한 보스) ===== */
 function bossHp(L){return 1200+900*(L-1)}
 function drawBoss(){const b=E.find(e=>e.boss&&e.s==='fly');if(!b||window.MODE!=='boss')return;const w=Math.min(520,innerWidth*.6),x=(innerWidth-w)/2,y=44;g2.save();g2.fillStyle='rgba(0,0,0,.65)';g2.fillRect(x-4,y-4,w+8,22);g2.fillStyle='#400';g2.fillRect(x,y,w,14);g2.fillStyle='#ff4d4d';g2.fillRect(x,y,w*Math.max(0,b.hp/b.mh),14);g2.fillStyle='#fff';g2.font='bold 12px sans-serif';g2.textAlign='center';g2.fillText('👑 BOSS · LEVEL '+LV+'   '+Math.max(0,Math.round(b.hp))+' / '+b.mh,innerWidth/2,y-8);g2.restore()}
-function bossClear(){if(bossDone)return;bossDone=1;for(const e of E)if(e.s==='fly'&&!e.boss)e.s='dead';MS=MS.filter(q=>q.own==='me');S.bl=Math.max(S.bl||0,LV);save();setTimeout(showLvl,2600)}
-function showLvl(){if(window.MODE!=='boss'||window.ONSTART)return;window.PAUSED=true;keys.clear();$('lvT').textContent='🏆 LEVEL '+LV+' CLEAR!';$('lvS').textContent='다음 LEVEL '+(LV+1)+' · 보스 체력 '+bossHp(LV+1).toLocaleString()+' · 최고 기록 LEVEL '+S.bl;$('lvl').style.display='flex'}
+function bossClear(){if(bossDone)return;bossDone=1;for(const e of E)if(e.s==='fly'&&!e.boss)e.s='dead';MS=MS.filter(q=>q.own==='me');S.bl=Math.max(S.bl||0,LV);S.prog=S.prog||{};S.prog[curMap]=Math.max(S.prog[curMap]||0,LV);save();setTimeout(showLvl,2600)}
+function showLvl(){if(window.MODE!=='boss'||window.ONSTART)return;window.PAUSED=true;keys.clear();$('lvT').textContent='🏆 LEVEL '+LV+' CLEAR!';$('lvS').textContent='다음 LEVEL '+(LV+1)+' · 보스 체력 '+bossHp(LV+1).toLocaleString()+' · 맵: '+curMap;$('lvl').style.display='flex'}
 function startLevel(){ENM.dmg=Math.min(90,30+5*LV);bossDone=0;sw=null;syncL();resetE();invUntil=performance.now()+2000;say('👑 LEVEL '+LV+' 시작! 보스 체력 '+bossHp(LV).toLocaleString(),2400)}
 $('lvN').onclick=()=>{$('lvl').style.display='none';LV++;window.PAUSED=false;startLevel()};
 $('lvH').onclick=()=>{$('lvl').style.display='none';window.goHome&&window.goHome()};
+/* ===== 맵별 보스 진행도: 그 맵에서 한 레벨씩 깨고 올라가기 ===== */
+const progLv=()=>((S.prog&&S.prog[curMap])||0)+1;
+function bossSub(){const b=$('mB').querySelector('small');if(b)b.textContent=curMap+' · LEVEL '+progLv()+' 도전 · 격추 +'+(3000+2000*progLv()).toLocaleString()+'🪙'}
+window.curMapName=()=>curMap;window.curLv=()=>LV;
+window.refreshMaps=()=>{const sel=$('bMap'),names=P.map(p=>p[0]);if(!names.includes(curMap))names.unshift(curMap);const lv=n=>(S.prog&&S.prog[n])||0;sel.innerHTML='';names.forEach(n=>sel.add(new Option('🗺 '+n+(lv(n)?' · LEVEL '+lv(n)+' 클리어':' · 새 맵'),n)));sel.value=curMap;bossSub()};
+$('bMap').onchange=e=>{const i=P.findIndex(p=>p[0]===e.target.value);if(i>=0)tele(P[i][1],P[i][2],P[i][0]);bossSub()};
 /* ===== 게임 모드: 연습 / 실전 보스 ===== */
-window.startMode=md=>{window.MODE=md;window.REW=md==='boss'?100:20;LV=1;bossDone=0;ENM.dmg=md==='boss'?35:0;kills=0;RW=RL=0;invUntil=0;sw=null;if(md==='pvp'&&!isHost){d.y+=.0032;d.yaw=180}if(md==='pvp')PV0={x:d.x,y:d.y,yaw:d.yaw};syncL();if(ready)resetE();updSc();if(md==='pvp')say('⚔ ROUND 1 — FIGHT! (3판 2선승)',2200)};
+window.startMode=md=>{window.MODE=md;window.REW=md==='boss'?100:20;LV=progLv();bossDone=0;ENM.dmg=md==='boss'?Math.min(90,30+5*LV):0;kills=0;RW=RL=0;invUntil=0;sw=null;if(md==='pvp'&&!isHost){d.y+=.0032;d.yaw=180}if(md==='pvp')PV0={x:d.x,y:d.y,yaw:d.yaw};syncL();if(ready)resetE();updSc();if(md==='pvp')say('⚔ ROUND 1 — FIGHT! (3판 2선승)',2200)};
 function init(){if(ready)return;ready=true;$('msg').hidden=true;resetE();requestAnimationFrame(loop)}
 m.on('load',init);m.once('idle',init);setTimeout(()=>{if(!ready&&m.isStyleLoaded())init()},6000);setTimeout(()=>{if(!ready)$('msg').textContent='지도 서버에 연결이 안 돼요. 인터넷을 확인하고, 미리보기 말고 Chrome이나 Safari에서 파일을 직접 열어 주세요.'},15000);
 m.on('error',e=>{if(!ready)$('msg').textContent='지도 데이터를 못 불러왔어요. 인터넷을 확인해 주세요. ('+(e.error&&e.error.message||'')+')'});
@@ -495,11 +501,11 @@ document.getElementById('cross').hidden=true;}
 <script>
 /* ===== 시작 화면 ===== */
 (function(){const st=$('start'),stage=$('stage'),sk=$('sk');
- const pane=k=>{$('sm').hidden=k!=='main';$('sp').hidden=k!=='play';$('sv').hidden=k!=='pvp'};
+ const pane=k=>{if(k==='play'&&window.refreshMaps)window.refreshMaps();$('sm').hidden=k!=='main';$('sp').hidden=k!=='play';$('sv').hidden=k!=='pvp'};
  function show(){window.ONSTART=true;window.PAUSED=true;window.SPIN=true;window.MODE=null;window.pvpLeave&&window.pvpLeave();document.body.classList.add('st');sk.style.cssText='position:fixed;left:50%;bottom:6%;transform:translateX(-50%);z-index:1;pointer-events:none';stage.appendChild(sk);window.skSize&&window.skSize(520);st.style.display='flex';pane('main')}
  function go(mode){st.style.display='none';document.body.classList.remove('st');document.body.appendChild(sk);window.skSize&&window.skSize(window.skDef||360);
   window.SPIN=false;window.ONSTART=false;window.PAUSED=false;window.startMode&&window.startMode(mode);
-  const t=mode==='pvp'?'🎮 1대1 시작! 상대를 격추하세요':mode==='boss'?'👑 보스전 시작! 보스를 격추하세요':'🎯 연습모드 시작!';$('alert').textContent=t;setTimeout(()=>$('alert').textContent='',2200)}
+  const t=mode==='pvp'?'🎮 1대1 시작! 상대를 격추하세요':mode==='boss'?'👑 '+(window.curMapName?window.curMapName():'')+' LEVEL '+(window.curLv?window.curLv():1)+' 시작!':'🎯 연습모드 시작!';$('alert').textContent=t;setTimeout(()=>$('alert').textContent='',2200)}
  window.goHome=show;
  $('bPlay').onclick=()=>pane('play');$('bBack').onclick=()=>pane('main');$('bShop').onclick=()=>$('shopB').click();
  $('mP').onclick=()=>go('practice');$('mV').onclick=()=>pane('pvp');$('vB').onclick=()=>pane('play');
