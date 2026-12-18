@@ -115,15 +115,19 @@ document.querySelectorAll('.pad button').forEach(b=>{b.onpointerdown=e=>{b.setPo
 $('go').onchange=e=>{const i=+e.target.value;if(i>=0)tele(P[i][1],P[i][2],P[i][0]);e.target.value=-1;e.target.blur()};
 $('fast').onclick=e=>{boost=boost==1?3:1;e.target.textContent='속도: '+(boost==1?'보통':'빠름 ×3');e.target.blur()};
 const kx=()=>M*Math.cos(d.y*Math.PI/180);
+const gr=(x,y)=>{try{return m.queryTerrainElevation(new maplibregl.LngLat(x,y))||0}catch(e){return 0}},gh=(x,y)=>gr(x,y)+roof(x,y);
+let CAMZ=250;
 function inRing(x,y,r){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const [a,b]=r[i],[p,q]=r[j];if((b>y)!=(q>y)&&x<(p-a)*(y-b)/(q-b)+a)c=!c}return c}
 function roof(x,y){let h=0;for(const f of near){const g=f.geometry,ps=g.type=='Polygon'?[g.coordinates]:g.type=='MultiPolygon'?g.coordinates:[];for(const p of ps)if(inRing(x,y,p[0])&&!p.slice(1).some(r=>inRing(x,y,r)))h=Math.max(h,+f.properties.render_height||8)}return h}
 function scan(){const s=window.SRC||'openmaptiles';if(!m.getSource(s))return;near=m.querySourceFeatures(s,{sourceLayer:'building'}).filter(f=>{let c=f.geometry.coordinates;while(Array.isArray(c[0]))c=c[0];return Math.abs(c[0]-d.x)<.006&&Math.abs(c[1]-d.y)<.005})}
 const CB=()=>window.FP?0:32,CU=()=>window.FP?0:12;
-function cam(){const r=d.tilt*Math.PI/180,a=d.yaw*Math.PI/180,z=d.z+CU(),L=z*Math.tan(r),sx=d.x-Math.sin(a)*CB()/kx(),sy=d.y-Math.cos(a)*CB()/M;
- m.jumpTo(m.calculateCameraOptionsFromTo(new maplibregl.LngLat(sx,sy),z,new maplibregl.LngLat(sx+Math.sin(a)*L/kx(),sy+Math.cos(a)*L/M),0))}
+function cam(){const r=d.tilt*Math.PI/180,a=d.yaw*Math.PI/180,sa=Math.sin(a),ca=Math.cos(a),sx=d.x-sa*CB()/kx(),sy=d.y-ca*CB()/M;
+ CAMZ=Math.max(d.z+CU(),gr(sx,sy)+8);let al=Math.max(5,CAMZ-gr(sx,sy));
+ for(let i=0;i<2;i++){const L=al*Math.tan(r);al=Math.max(5,CAMZ-gr(sx+sa*L/kx(),sy+ca*L/M))}
+ const L=al*Math.tan(r);m.jumpTo(m.calculateCameraOptionsFromTo(new maplibregl.LngLat(sx,sy),al,new maplibregl.LngLat(sx+sa*L/kx(),sy+ca*L/M),0))}
 
 /* ================= 장소 검색 & 이동 ================= */
-function tele(lng,lat,name){d.x=lng;d.y=Math.max(-80,Math.min(80,lat));d.z=250;d.vx=d.vy=d.vz=0;ORG.x=d.x;ORG.y=d.y;LX=M*Math.cos(d.y*Math.PI/180);near=[];clear3();resetE();$('sres').innerHTML='';if(name)say('📍 '+name,2800)}
+function tele(lng,lat,name){d.x=lng;d.y=Math.max(-80,Math.min(80,lat));d.z=250+gr(lng,lat);d.vx=d.vy=d.vz=0;ORG.x=d.x;ORG.y=d.y;LX=M*Math.cos(d.y*Math.PI/180);near=[];clear3();resetE();$('sres').innerHTML='';if(name)say('📍 '+name,2800)}
 async function geo(q){
  try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=ko&q='+encodeURIComponent(q));if(!r.ok)throw 0;const j=await r.json();return j.map(o=>({n:o.display_name,x:+o.lon,y:+o.lat}))}
  catch(e){const r=await fetch('https://photon.komoot.io/api/?limit=6&q='+encodeURIComponent(q));const j=await r.json();return j.features.map(f=>({n:[f.properties.name,f.properties.city,f.properties.country].filter(Boolean).join(', '),x:f.geometry.coordinates[0],y:f.geometry.coordinates[1]}))}}
@@ -147,13 +151,13 @@ function flash(){document.body.animate([{boxShadow:'inset 0 0 160px #f00'},{boxS
 function syncL(){hp=maxHp();ammo.m=MISS[S.mq].cap;ammo.f=6;save()}window.syncLoadout=syncL;
 function cycM(){if(window.PAUSED)return;const o=S.mown;S.mq=o[(o.indexOf(S.mq)+1)%o.length];save();ammo.m=Math.min(ammo.m,MISS[S.mq].cap);say('🚀 '+MISS[S.mq].g+'급 '+MISS[S.mq].n,900)}
 function proj(X,Y,Z){const r=d.tilt*Math.PI/180,a=d.yaw*Math.PI/180,st=Math.sin(r),ct=Math.cos(r),sa=Math.sin(a),ca=Math.cos(a);
- const dx=X-PLY.x+sa*CB(),dy=Y-PLY.y+ca*CB(),dz=Z-d.z-CU(),df=dx*sa*st+dy*ca*st-dz*ct;if(df<2)return null;
+ const dx=X-PLY.x+sa*CB(),dy=Y-PLY.y+ca*CB(),dz=Z-CAMZ,df=dx*sa*st+dy*ca*st-dz*ct;if(df<2)return null;
  const rt=dx*ca-dy*sa,up=(dx*sa+dy*ca)*ct+dz*st,f=1.5*innerHeight;return{x:innerWidth/2+rt/df*f,y:innerHeight/2-up/df*f,s:f/df,d:df}}
 function segHit(ax,ay,az,bx,by,bz,c,r){const dx=bx-ax,dy=by-ay,dz=bz-az,fx=ax-c[0],fy=ay-c[1],fz=az-c[2],A=dx*dx+dy*dy+dz*dz||1e-6;let t=-(fx*dx+fy*dy+fz*dz)/A;t=t<0?0:t>1?1:t;
  const px=fx+dx*t,py=fy+dy*t,pz=fz+dz*t;return px*px+py*py+pz*pz<r*r}
 const COLS=['#c0392b','#8e44ad','#d35400','#16a085'];
-function wp(e){e.tx=PLY.x+(Math.random()-.5)*800;e.ty=PLY.y+(Math.random()-.5)*800;e.tz=70+Math.random()*200}
-function spawnE(){if(!ready)return;const a=Math.random()*6.283,r=200+Math.random()*250,h=80+Math.random()*140,e={x:PLY.x+Math.sin(a)*r,y:PLY.y+Math.cos(a)*r,z:70+Math.random()*200,vx:0,vy:0,s:'fly',hp:h,mh:h,sp:12+Math.random()*14,mt:6+Math.random()*10,fc:0,col:COLS[Math.random()*4|0]};wp(e);E.push(e)}
+function wp(e){e.tx=PLY.x+(Math.random()-.5)*800;e.ty=PLY.y+(Math.random()-.5)*800;e.tz=70+Math.random()*200+gr(ux(e.tx),uy(e.ty))}
+function spawnE(){if(!ready)return;const a=Math.random()*6.283,r=200+Math.random()*250,h=80+Math.random()*140,e={x:PLY.x+Math.sin(a)*r,y:PLY.y+Math.cos(a)*r,z:70+Math.random()*200,vx:0,vy:0,s:'fly',hp:h,mh:h,sp:12+Math.random()*14,mt:6+Math.random()*10,fc:0,col:COLS[Math.random()*4|0]};e.z+=gr(ux(e.x),uy(e.y));wp(e);E.push(e)}
 function spawnBoss(){if(!ready)return;const a=d.yaw*Math.PI/180,e={x:PLY.x+Math.sin(a)*380,y:PLY.y+Math.cos(a)*380,z:Math.max(150,d.z),vx:0,vy:0,s:'fly',hp:3000,mh:3000,sp:16,mt:3,fc:0,col:'#3a0f52',boss:1};wp(e);E.push(e)}
 function resetE(){E=[];MS=[];FL=[];XF=[];PT=[];if(window.MODE==='pvp'){if(conn){pup=mkPup();E.push(pup)}}else if(window.MODE==='boss'){spawnBoss();for(let i=0;i<3;i++)spawnE()}else for(let i=0;i<(window.MODE==='practice'?5:8);i++)spawnE()}
 function lock(){const a=d.yaw*Math.PI/180,sx=Math.sin(a),sy=Math.cos(a);let b=null,bs=1e9;
@@ -178,12 +182,12 @@ function stepM(mm,dt){const MT=mm.own=='ai'?ENM:MISS[mm.mt];mm.age+=dt;const T=m
  if(mm.age>.3&&best){const k=Math.min(1,MT.turn*dt);dx+=((best.p[0]-mm.x)/best.D-dx)*k;dy+=((best.p[1]-mm.y)/best.D-dy)*k;dz+=((best.p[2]-mm.z)/best.D-dz)*k;const l=Math.hypot(dx,dy,dz)||1;dx/=l;dy/=l;dz/=l}
  mm.vx=dx*spd;mm.vy=dy*spd;mm.vz=dz*spd;const x0=mm.x,y0=mm.y,z0=mm.z;mm.x+=mm.vx*dt;mm.y+=mm.vy*dt;mm.z+=mm.vz*dt;mm.tr.push([mm.x,mm.y,mm.z]);if(mm.tr.length>26)mm.tr.shift();
  for(const s of C)if(segHit(x0,y0,z0,mm.x,mm.y,mm.z,s.p,s.t?(T.boss?26:9)+MT.blast*.15:7)){mm.dead=1;boom(mm.x,mm.y,mm.z,s.t?MT.blast:10);if(s.t)hitT(T,MT.dmg);return}
- if(mm.age>7||mm.z<2||(mm.age>.3&&roof(ux(mm.x),uy(mm.y))>mm.z)){mm.dead=1;boom(mm.x,mm.y,mm.z,MT.blast*.8)}}
+ if(mm.age>7||mm.z<gr(ux(mm.x),uy(mm.y))+2||(mm.age>.3&&gh(ux(mm.x),uy(mm.y))>mm.z)){mm.dead=1;boom(mm.x,mm.y,mm.z,MT.blast*.8)}}
 function fxStep(dt,t){if(!ready)return;
  if(window.MODE==='practice'){ammo.m=MISS[S.mq].cap;ammo.f=6}
  tM+=dt;if(tM>6){tM=0;ammo.m=Math.min(MISS[S.mq].cap,ammo.m+1)}tF+=dt;if(tF>4){tF=0;ammo.f=Math.min(6,ammo.f+1)}
  for(const e of E){if(e.s!=='fly')continue;if(e.pvp){const k=Math.min(1,dt*12),ox=e.x,oy=e.y;e.x+=(wx(e.gx)-e.x)*k;e.y+=(wy(e.gy)-e.y)*k;e.z+=(e.gz-e.z)*k;e.vx=(e.x-ox)/(dt||.016);e.vy=(e.y-oy)/(dt||.016);continue}const dx=e.tx-e.x,dy=e.ty-e.y,D=Math.hypot(dx,dy);if(D<30)wp(e);else{const k=Math.min(1,dt*1.5);e.vx+=(dx/D*e.sp-e.vx)*k;e.vy+=(dy/D*e.sp-e.vy)*k}
-  e.x+=e.vx*dt;e.y+=e.vy*dt;e.z+=(e.tz-e.z)*dt*.4;const rf=roof(ux(e.x),uy(e.y));if(e.z<rf+15)e.z+=(rf+15-e.z)*Math.min(1,dt*3);
+  e.x+=e.vx*dt;e.y+=e.vy*dt;e.z+=(e.tz-e.z)*dt*.4;const rf=gh(ux(e.x),uy(e.y));if(e.z<rf+15)e.z+=(rf+15-e.z)*Math.min(1,dt*3);
   e.fc-=dt;if(e.fc<=0&&MS.some(q=>q.tgt===e&&Math.hypot(q.x-e.x,q.y-e.y,q.z-e.z)<320)){if(Math.random()<(e.boss?.9:.6))flare(e);e.fc=1.4}
   e.mt-=dt;if(e.mt<=0){e.mt=e.boss?2.6:9+Math.random()*9;const rx=PLY.x-e.x,ry=PLY.y-e.y,rz=d.z-e.z,D2=Math.hypot(rx,ry,rz);if(D2>120&&D2<(e.boss?900:550)&&MS.filter(q=>q.own==='ai').length<(e.boss?5:2)&&(e.boss||Math.random()<.7))mk(e.x,e.y,e.z,rx/D2*70,ry/D2*70,rz/D2*70,PLY,'ai')}}
  E=E.filter(e=>e.s==='fly');
@@ -242,9 +246,10 @@ function init3(){if(!window.THREE||R3||fail3)return;try{const T=THREE;
  G.bld=new T.Group;sc3.add(G.bld)}catch(e){console.warn('3D 건물 렌더러 실패',e);R3=null;fail3=1}}
 function wallM(k,col){if(!col||!k)return WM[k];const key=k+col;if(MC[key])return MC[key];const T=THREE,mm=WM[k].clone();try{mm.color=new T.Color(col).lerp(new T.Color(0xffffff),.35)}catch(e){return WM[k]}return MC[key]=mm}
 function mkB(f){const T=THREE,g=f.geometry,Q=f.properties;if(Q.hide_3d)return null;const ps=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[],h=+Q.render_height||10,b=+Q.render_min_height||0;if(h-b<3||!ps.length)return null;
+ let gq=null;try{gq=m.queryTerrainElevation(new maplibregl.LngLat(ps[0][0][0][0],ps[0][0][0][1]))}catch(e){}if(gq===null&&window.TERR&&(f.__w=(f.__w||0)+1)<400)return'wait';const gz=gq||0;
  const grp=new T.Group,c0=ps[0][0][0],hs=H3(c0[0]*997,c0[1]*991),kind=h>90?(hs<.75?0:2):h>35?(hs<.4?0:hs<.7?2:1):(hs<.5?1:hs<.8?3:2),W=c=>new T.Vector2(wx(c[0]),wy(c[1])),wm=wallM(kind,Q.colour);
  for(const p of ps){try{const sh=new T.Shape(p[0].map(W));for(let i=1;i<p.length;i++)sh.holes.push(new T.Path(p[i].map(W)));
-  const mesh=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:h-b,bevelEnabled:false}),[roofM,wm]);mesh.rotation.x=-Math.PI/2;mesh.position.y=b;grp.add(mesh)}catch(e){}}
+  const mesh=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:h-b+8,bevelEnabled:false}),[roofM,wm]);mesh.rotation.x=-Math.PI/2;mesh.position.y=b-8;grp.add(mesh)}catch(e){}}
  if(!grp.children.length)return null;
  const r=ps[0][0];let sx=0,sy=0;for(const c of r){sx+=wx(c[0]);sy+=wy(c[1])}sx/=r.length;sy/=r.length;
  if(h>22){const bx=new T.Mesh(G.RB,roofM);bx.position.set(sx,h+1,-sy);grp.add(bx);if(h>100){const an=new T.Mesh(G.AN,roofM);an.position.set(sx,h+7,-sy);grp.add(an)}}
@@ -253,7 +258,7 @@ function mkB(f){const T=THREE,g=f.geometry,Q=f.properties;if(Q.hide_3d)return nu
   const A=(u1-u0)/2,B=(v1-v0)/2,cu=(u0+u1)/2,cv=(v0+v1)/2;
   if(A*B<300&&A>1.5&&B>1.5){const rh=Math.max(1.5,Math.min(5.5,Math.min(A,B)*.8));G.PR||(G.PR=new T.ConeGeometry(1,1,4).rotateY(Math.PI/4));G.RM||(G.RM=[0x9a5a43,0x5f6b66,0x4b505a,0x8a6f52].map(c=>new T.MeshStandardMaterial({color:c,roughness:.9})));
    const ro=new T.Mesh(G.PR,G.RM[(hs*4|0)%4]);ro.scale.set(A*1.48,rh,B*1.48);ro.rotation.y=th;ro.position.set(sx+cu*co-cv*si,h+rh/2,-(sy+cu*si+cv*co));grp.add(ro)}}
- grp.userData.c=c0;return grp}
+ grp.position.y=gz;grp.userData.c=c0;return grp}
 function scanB3(){if(!R3||!ready)return;const s=window.SRC||'openmaptiles';if(!m.getSource(s))return;const c=[];
  for(const f of m.querySourceFeatures(s,{sourceLayer:'building'})){let cc=f.geometry.coordinates;while(Array.isArray(cc[0]))cc=cc[0];const dx=cc[0]-d.x,dy=cc[1]-d.y;if(Math.abs(dx)>.0065||Math.abs(dy)>.0052)continue;
   const key=(f.id!=null?f.id+':':'')+cc[0].toFixed(6)+','+cc[1].toFixed(6)+','+(f.properties.render_height||0);if(B3.has(key))continue;B3.set(key,null);c.push([dx*dx*7.8e9+dy*dy*1.24e10,key,f,ep])}
@@ -262,8 +267,8 @@ function scanB3(){if(!R3||!ready)return;const s=window.SRC||'openmaptiles';if(!m
 function clear3(){ep++;QU.length=0;if(G.bld)for(const[,gp]of B3)if(gp){G.bld.remove(gp);gp.traverse(o=>{if(o.geometry&&o.geometry!==G.PR)o.geometry.dispose()})}B3.clear()}
 function r3(){if(fail3)return;if(!R3)init3();if(!R3)return;
  const r=d.tilt*Math.PI/180,a=d.yaw*Math.PI/180,st=Math.sin(r),ct=Math.cos(r),X=PLY.x,Z=-PLY.y;
- const px=X-Math.sin(a)*CB(),py=d.z+CU(),pz=Z+Math.cos(a)*CB();cam3.position.set(px,py,pz);cam3.lookAt(px+Math.sin(a)*st,py-ct,pz-Math.cos(a)*st);
- for(const[,k,f,e]of QU.splice(0,14)){if(e!==ep)continue;try{const mm=mkB(f);if(mm){B3.set(k,mm);G.bld.add(mm)}}catch(er){}}
+ const px=X-Math.sin(a)*CB(),py=CAMZ,pz=Z+Math.cos(a)*CB();cam3.position.set(px,py,pz);cam3.lookAt(px+Math.sin(a)*st,py-ct,pz-Math.cos(a)*st);
+ for(const[,k,f,e]of QU.splice(0,14)){if(e!==ep)continue;try{const mm=mkB(f);if(mm==='wait')QU.push([0,k,f,e]);else if(mm){B3.set(k,mm);G.bld.add(mm)}}catch(er){}}
  R3.render(sc3,cam3)}
 setInterval(()=>{try{scanB3()}catch(e){}},1300);
 
@@ -274,14 +279,14 @@ function loop(t){if(window.PAUSED){t0=t;requestAnimationFrame(loop);return}const
  d.vz+=((k('Space')-Math.max(k('ShiftLeft'),k('ShiftRight')))*V*.78-d.vz)*e;
  d.yaw+=(k('KeyE')-k('KeyQ'))*70*dt;d.tilt=Math.min(84,Math.max(15,d.tilt+(k('KeyR')-k('KeyF'))*35*dt));
  if(t>tq){scan();tq=t+400}
- let nx=d.x+d.vx*dt/kx(),ny=d.y+d.vy*dt/M,nz=Math.min(1500,Math.max(15,d.z+d.vz*dt));
- const h=roof(nx,ny);
+ let nx=d.x+d.vx*dt/kx(),ny=d.y+d.vy*dt/M,nz=Math.min(1500,Math.max(gr(nx,ny)+15,d.z+d.vz*dt));
+ const gg=gr(nx,ny),rr=roof(nx,ny),h=rr?rr+gg:0;
  if(h&&nz<h+3){if(d.z>=h+3)nz=h+3,d.vz=0;else{nx=d.x;ny=d.y;d.vx=d.vy=0;if(t>note){$('msg').hidden=false;$('msg').textContent='건물이에요! Space로 올라가세요';note=t+1500}}}
  if(note&&t>note){$('msg').hidden=true;note=0}
  d.x=nx;d.y=Math.max(-80,Math.min(80,ny));d.z=nz;
  cam();r3();fxStep(dt,t);
  {const q=$('sk').style;if(window.FP){q.setProperty('left','50%','important');q.setProperty('top','auto','important');q.setProperty('bottom','6%','important');q.transform='translateX(-50%)'}else{const p=proj(PLY.x,PLY.y,d.z);if(p){q.setProperty('left',p.x+'px','important');q.setProperty('top',p.y+'px','important');q.setProperty('bottom','auto','important');q.transform='translate(-50%,-50%)'}}}
- $('alt').textContent=Math.round(d.z);$('spd').textContent=Math.round(Math.hypot(d.vx,d.vy,d.vz)*3.6);$('til').textContent=Math.round(d.tilt);
+ $('alt').textContent=Math.round(d.z-gr(d.x,d.y));$('spd').textContent=Math.round(Math.hypot(d.vx,d.vy,d.vz)*3.6);$('til').textContent=Math.round(d.tilt);
  window.D=d;requestAnimationFrame(loop)}
 /* ===== 1대1 온라인 (PeerJS, 방 번호) ===== */
 function mkPup(){return{x:PLY.x,y:PLY.y+300,z:d.z,vx:0,vy:0,s:'fly',hp:100,mh:100,col:'#2a8cff',pvp:1,gx:d.x,gy:d.y+.003,gz:d.z}}
@@ -298,7 +303,9 @@ setInterval(()=>{if(conn&&window.MODE==='pvp'&&!window.PAUSED)netSend({t:'s',x:d
 $('satB').onclick=e=>{const on=m.getLayoutProperty('sat','visibility')==='none';try{m.setLayoutProperty('sat','visibility',on?'visible':'none')}catch(x){}e.target.textContent='🛰️ 위성: '+(on?'켜짐':'꺼짐');e.target.blur()};
 /* ===== 게임 모드: 연습 / 실전 보스 ===== */
 window.startMode=md=>{window.MODE=md;window.REW=md==='boss'?100:20;ENM.dmg=md==='boss'?40:0;kills=0;if(md==='pvp'&&!isHost){d.y+=.0032;d.yaw=180}syncL();if(ready)resetE()};
-m.on('load',()=>{try{const fs=m.getStyle().layers.find(l=>l.type==='symbol');m.addSource('sat',{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Esri, Maxar'});m.addLayer({id:'sat',type:'raster',source:'sat'},fs&&fs.id)}catch(e){}ready=true;$('msg').hidden=true;resetE();requestAnimationFrame(loop)});
+m.on('load',()=>{try{const fs=m.getStyle().layers.find(l=>l.type==='symbol');m.addSource('sat',{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:19,attribution:'Esri, Maxar'});m.addLayer({id:'sat',type:'raster',source:'sat'},fs&&fs.id)}catch(e){}
+ try{m.addSource('dem',{type:'raster-dem',tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],encoding:'terrarium',tileSize:256,maxzoom:15});m.setTerrain({source:'dem',exaggeration:1});window.TERR=1}catch(e){}
+ ready=true;$('msg').hidden=true;resetE();requestAnimationFrame(loop)});
 m.on('error',e=>{if(!ready)$('msg').textContent='지도 데이터를 못 불러왔어요. 인터넷을 확인해 주세요. ('+(e.error&&e.error.message||'')+')'});
 }
 </script>
