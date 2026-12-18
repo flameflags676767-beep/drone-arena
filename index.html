@@ -368,10 +368,20 @@ function swStep(dt){const on=adm(),row=$('swrow'),b=$('swB');if(row)row.style.di
 function drawSw(){if(!sw)return;const t=sw.t,p=sw.p;g2.save();g2.globalCompositeOperation='lighter';g2.lineCap='round';
  const ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
  const ln=(a,b,col,wd)=>{g2.strokeStyle=col;g2.lineWidth=wd;g2.beginPath();g2.moveTo(a.x,a.y);g2.lineTo(b.x,b.y);g2.stroke()};
- const L=ss(1.4,2.2,t)*(1-ss(4.4,5,t));
- if(L>0){const g0=proj(p[0],p[1],p[2]),g1=proj(p[0],p[1],p[2]+700);
-  if(g0&&g1){const w=Math.max(10,g0.s*26)*L,gd=g2.createLinearGradient(0,g1.y,0,g0.y);gd.addColorStop(0,'rgba(255,230,140,0)');gd.addColorStop(.7,`rgba(255,226,120,${.55*L})`);gd.addColorStop(1,`rgba(255,255,255,${.9*L})`);g2.fillStyle=gd;g2.fillRect(g0.x-w,Math.min(g0.y,g1.y),w*2,Math.abs(g0.y-g1.y))}
-  if(g0){glow(g0.x,g0.y,Math.max(40,g0.s*70)*L,.9*L,'255,215,90');for(let k=0;k<3;k++){const rr=Math.max(18,g0.s*(30+k*22)),ph=(t*1.6+k*.33)%1;g2.strokeStyle=`rgba(255,235,150,${.7*L*(1-ph*.6)})`;g2.lineWidth=3;g2.beginPath();g2.ellipse(g0.x,g0.y-ph*g0.s*60,rr,rr*.32,0,0,6.283);g2.stroke()}}}
+ const L=ss(1.3,2.0,t)*(1-ss(4.1,4.7,t));
+ const E_=(x,y,rx,ry,st,wd,fl)=>{g2.beginPath();g2.ellipse(x,y,Math.max(1,rx),Math.max(1,ry),0,0,6.283);if(fl){g2.fillStyle=fl;g2.fill()}if(st){g2.strokeStyle=st;g2.lineWidth=wd;g2.stroke()}};
+ const rat=Math.max(.1,Math.cos(CAMP)),H=900,R=24;
+ if(L>0){const zb=H*(1-ss(1.3,2.4,t)),pu=1+.12*Math.sin(t*16),gB=proj(p[0],p[1],p[2]+zb),gT=proj(p[0],p[1],p[2]+H),g0=proj(p[0],p[1],p[2]);
+  if(gB&&gT){const rb=gB.s*R,rt=gT.s*R,a=L*pu,gd=g2.createLinearGradient(gB.x-rb,0,gB.x+rb,0);
+   gd.addColorStop(0,`rgba(255,200,70,${.1*a})`);gd.addColorStop(.18,`rgba(255,222,110,${.75*a})`);gd.addColorStop(.5,`rgba(255,255,255,${.4*a})`);gd.addColorStop(.82,`rgba(255,222,110,${.75*a})`);gd.addColorStop(1,`rgba(255,200,70,${.1*a})`);
+   g2.fillStyle=gd;g2.beginPath();g2.moveTo(gB.x-rb,gB.y);g2.lineTo(gT.x-rt,gT.y);g2.lineTo(gT.x+rt,gT.y);g2.lineTo(gB.x+rb,gB.y);g2.closePath();g2.fill();
+   E_(gT.x,gT.y,rt,rt*rat,`rgba(255,240,170,${.8*a})`,2,`rgba(255,225,120,${.25*a})`);
+   E_(gB.x,gB.y,rb,rb*rat,`rgba(255,255,255,${.95*a})`,3,`rgba(255,215,90,${.35*a})`);
+   for(let k=0;k<6;k++){const f=(t*.8+k/6)%1,q=proj(p[0],p[1],p[2]+zb*f);if(q)E_(q.x,q.y,q.s*R*1.08,q.s*R*1.08*rat,`rgba(255,245,190,${.55*a*(1-f)})`,2)}
+   for(let k=0;k<4;k++){const o=Math.sin(t*2+k*1.7)*.6;g2.strokeStyle=`rgba(255,255,255,${.35*a})`;g2.lineWidth=2;g2.beginPath();g2.moveTo(gB.x+o*rb,gB.y);g2.lineTo(gT.x+o*rt,gT.y);g2.stroke()}}
+  if(g0){const a=L*ss(1.6,2.4,t);glow(g0.x,g0.y,Math.max(50,g0.s*R*4),.9*a,'255,215,90');
+   g2.save();g2.setLineDash([14,10]);for(let k=0;k<2;k++){g2.lineDashOffset=(k?1:-1)*t*60;const rr=g0.s*R*(2.4+k*1.1);E_(g0.x,g0.y,rr,rr*rat,`rgba(255,230,140,${.8*a})`,2.5)}g2.restore()}}
+ if(t>4.1){const q=proj(p[0],p[1],p[2]);if(q)for(let k=0;k<3;k++){const f=Math.min(1,(t-4.1-k*.12)/.8);if(f<=0)continue;E_(q.x,q.y,q.s*R*(1+f*14),q.s*R*(1+f*14)*rat,`rgba(255,235,160,${.8*(1-f)})`,4*(1-f)+1)}}
  const fade=1-ss(4.1,4.4,t);
  if(fade>0)for(const s of sw.sws){const al=fade*ss(0,.25,t-s.dl);let px=s.x,py=s.y,pz,dx,dy,dz;
   if(t<3.2){pz=s.top*ss(0,1.3,t-s.dl)+Math.sin(t*3+s.x)*6*ss(1.8,2.5,t);const f=ss(2.2,3,t),vx=p[0]-px,vy=p[1]-py,vz=p[2]-pz,vl=Math.hypot(vx,vy,vz)||1;dx=f*vx/vl;dy=f*vy/vl;dz=(1-f)+f*vz/vl;const q=Math.hypot(dx,dy,dz)||1;dx/=q;dy/=q;dz/=q}
@@ -379,7 +389,7 @@ function drawSw(){if(!sw)return;const t=sw.t,p=sw.p;g2.save();g2.globalComposite
   const a0=proj(px,py,pz),a1=proj(px+dx*s.L,py+dy*s.L,pz+dz*s.L);if(!a0||!a1)continue;const w=Math.max(2,a0.s*s.L*.05),vx=a1.x-a0.x,vy=a1.y-a0.y,vl=Math.hypot(vx,vy)||1,nx=-vy/vl,ny=vx/vl,gw=Math.max(4,a0.s*s.L*.07);
   ln(a0,a1,`rgba(255,210,90,${.5*al})`,w*3);ln(a0,a1,`rgba(255,255,255,${.95*al})`,w);
   ln({x:a0.x-nx*gw,y:a0.y-ny*gw},{x:a0.x+nx*gw,y:a0.y+ny*gw},`rgba(255,220,120,${.9*al})`,Math.max(2,w*1.2));
-  ln(a0,{x:a0.x-vx*.18,y:a0.y-vy*.18},`rgba(200,160,70,${.9*al})`,Math.max(2,w*1.3))}
+  ln(a0,{x:a0.x-vx*.18,y:a0.y-vy*.18},`rgba(200,160,70,${.9*al})`,Math.max(2,w*1.3));if(t>=3.2)ln(a0,{x:a0.x-vx*2.2,y:a0.y-vy*2.2},`rgba(255,230,150,${.4*al})`,w*2)}
  g2.restore()}
 /* ===== 보스전 레벨: 보스를 격추하면 그 레벨 끝 → 다음 레벨(더 강한 보스) ===== */
 function bossHp(L){return 1200+900*(L-1)}
